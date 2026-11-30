@@ -37,7 +37,11 @@ const folderParam: ParamDef = {
 };
 
 function emit(drop: NativeDrop) {
-  act(() => listeners.forEach((listener) => listener(drop)));
+  act(() => {
+    listeners.forEach((listener) => {
+      listener(drop);
+    });
+  });
 }
 
 describe("SchemaField native folder drop", () => {

@@ -48,6 +48,9 @@ import {
 } from "../helpers";
 
 /** Shared document templates that Rust syncs and caches for offline use (ADR 0055). */
+const groupOf = (item: { category: string; discipline: string }) =>
+  item.category || item.discipline;
+
 export function TemplatesScreen({
   bridge,
   s,
@@ -140,8 +143,6 @@ export function TemplatesScreen({
     (item) => !status?.templates.some((cached) => cached.code === item.code),
   );
 
-  const groupOf = (item: { category: string; discipline: string }) =>
-    item.category || item.discipline;
   const groups = useMemo(
     () => [...new Set(status?.templates.map(groupOf))].sort(),
     [status],

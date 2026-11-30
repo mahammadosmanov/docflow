@@ -259,19 +259,16 @@ export function TemplateCells({
                         colSpan={merge?.colSpan}
                         className={cellClass(anchor, problem !== null)}
                         title={problem ? problemTitle(problem) : anchor.address}
-                        aria-disabled={problem !== null || undefined}
-                        role="button"
-                        aria-label={text || anchor.address}
-                        tabIndex={problem ? -1 : 0}
-                        onClick={() => !problem && choose(anchor, text)}
-                        onKeyDown={(event) => {
-                          if (!problem && (event.key === "Enter" || event.key === " ")) {
-                            event.preventDefault();
-                            choose(anchor, text);
-                          }
-                        }}
                       >
-                        {text}
+                        <button
+                          type="button"
+                          className="template-cell-button"
+                          aria-label={text || anchor.address}
+                          disabled={problem !== null}
+                          onClick={() => choose(anchor, text)}
+                        >
+                          {text}
+                        </button>
                       </td>
                     );
                   })}
@@ -303,19 +300,16 @@ export function TemplateCells({
                       colSpan={cell.colSpan}
                       className={cellClass(anchor, cell.problem !== null)}
                       title={cell.problem ? problemTitle(cell.problem) : undefined}
-                      aria-disabled={cell.problem !== null || undefined}
-                      role="button"
-                      aria-label={cell.text || cellLocation(s, anchor)}
-                      tabIndex={cell.problem ? -1 : 0}
-                      onClick={() => !cell.problem && choose(anchor, cell.text)}
-                      onKeyDown={(event) => {
-                        if (!cell.problem && (event.key === "Enter" || event.key === " ")) {
-                          event.preventDefault();
-                          choose(anchor, cell.text);
-                        }
-                      }}
                     >
-                      {cell.text}
+                      <button
+                        type="button"
+                        className="template-cell-button"
+                        aria-label={cell.text || cellLocation(s, anchor)}
+                        disabled={cell.problem !== null}
+                        onClick={() => choose(anchor, cell.text)}
+                      >
+                        {cell.text}
+                      </button>
                     </td>
                   );
                 })}

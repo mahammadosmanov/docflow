@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Strings } from "../i18n";
 import type { Bridge } from "../lib/bridge";
 import type { ProgressEvent, UpdateCheckResult } from "../types";
@@ -12,7 +12,7 @@ export function UpdateNotice({ bridge, s, inline = false }: { bridge: Bridge; s:
   const [dismissed, setDismissed] = useState(false);
   const [download, setDownload] = useState<ProgressEvent | null>(null);
 
-  const check = async () => {
+  const check = useCallback(async () => {
     setChecking(true);
     setError(false);
     try {
@@ -24,11 +24,11 @@ export function UpdateNotice({ bridge, s, inline = false }: { bridge: Bridge; s:
     } finally {
       setChecking(false);
     }
-  };
+  }, [bridge, inline]);
 
   useEffect(() => {
     void check();
-  }, [bridge]);
+  }, [check]);
 
   const install = async () => {
     setInstalling(true);

@@ -616,7 +616,7 @@ describe("DocFlow shell: sign-in, navigation, recovery and forms", () => {
     const reviseCall = call.mock.calls.find(
       ([method]) => method === "engine/revise",
     );
-    const rows = (reviseCall?.[1] as { rows: Record<string, unknown>[] }).rows;
+    const rows = (reviseCall![1] as { rows: Record<string, unknown>[] }).rows;
     expect(
       rows.map(({ _rowId, file, path, pageRange }) => ({
         _rowId,
@@ -840,7 +840,7 @@ describe("DocFlow shell: sign-in, navigation, recovery and forms", () => {
     const reviseCall = call.mock.calls.find(
       ([method]) => method === "engine/revise",
     );
-    const rows = (reviseCall?.[1] as { rows: Record<string, unknown>[] }).rows;
+    const rows = (reviseCall![1] as { rows: Record<string, unknown>[] }).rows;
     expect(rows.map((row) => row._rowId)).toStrictEqual([
       "worksheet-hidden",
       "worksheet-mec",

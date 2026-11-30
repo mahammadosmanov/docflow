@@ -79,6 +79,7 @@ change before moving authority.
 node tools/version_manager.mjs check
 node tools/docs_audit.mjs
 node tools/package_audit.mjs source
+npm run lint
 npm test
 npm run build
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check

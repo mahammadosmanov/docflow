@@ -203,7 +203,7 @@ describe("DocFlow shell: formatting and presets", () => {
       ([method]) => method === "engine/preview",
     );
     const previewValues = (
-      previewCall?.[1] as { values: Record<string, unknown> }
+      previewCall![1] as { values: Record<string, unknown> }
     ).values;
     expect(previewValues).toMatchObject({
       printer: "Disconnected Printer",

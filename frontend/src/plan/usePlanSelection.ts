@@ -21,13 +21,11 @@ export function usePlanSelection({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    const validIds = new Set(rows.map((row, index) => rowId(row, index)));
+    const validIds = new Set(rows.map((row, index) => planRowId(row, index, groupField)));
     setSelectedIds((current) => {
       const next = new Set([...current].filter((id) => validIds.has(id)));
       return next.size === current.size ? current : next;
     });
-    // `rowId` only depends on groupField, which is listed below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, groupField]);
 
   const selectedRows = rows.filter((row, index) => selectedIds.has(rowId(row, index)));

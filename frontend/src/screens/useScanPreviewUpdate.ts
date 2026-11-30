@@ -27,8 +27,7 @@ export function useScanPreviewUpdate({
 
   const updateScanPreview = async () => {
     if (
-      !plan ||
-      plan.opId !== "rfi.process_scans_fast_covers" ||
+      plan?.opId !== "rfi.process_scans_fast_covers" ||
       !editorDirty ||
       isUpdatingScanPreview
     ) {

@@ -468,16 +468,18 @@ export function TemplateEditor({
                       onChange={(event) => updateField(index, { label: event.target.value })}
                     />
                   </label>
-                  <label className="field">
+                  <label className="field" htmlFor={`template-field-value-${index}`}>
                     <span>{s.t("templates.editor.value")}</span>
                     {field.multiline ? (
                       <textarea
+                        id={`template-field-value-${index}`}
                         rows={3}
                         value={field.value}
                         onChange={(event) => updateField(index, { value: event.target.value })}
                       />
                     ) : (
                       <input
+                        id={`template-field-value-${index}`}
                         value={field.value}
                         onChange={(event) => updateField(index, { value: event.target.value })}
                       />

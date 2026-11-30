@@ -1036,6 +1036,25 @@ textarea[aria-invalid="true"] {
   color: var(--muted);
   cursor: not-allowed;
 }
+.cell-grid-cell > .template-cell-button {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cell-grid-cell > .template-cell-button:disabled {
+  cursor: not-allowed;
+}
+.cell-grid-cell > .template-cell-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
 .cell-label {
   flex: 1 1 200px;
   min-width: 160px;

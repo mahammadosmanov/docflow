@@ -28,12 +28,9 @@ import {
   Route,
   humanError,
 } from "./helpers";
-import {
-} from "./screens/HomeScreen";
-import {
-} from "./screens/OperationScreen";
-import {
-} from "./screens/SettingsScreen";
+import "./screens/HomeScreen";
+import "./screens/OperationScreen";
+import "./screens/SettingsScreen";
 import { UpdateNotice } from "./components/UpdateNotice";
 
 export function AppFrame({

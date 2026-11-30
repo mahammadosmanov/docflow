@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.0.4",
+  "currentVersion": "2.1.0",
   "releases": [
+    {
+      "version": "2.1.0",
+      "tag": "v2.1.0",
+      "date": "2026-11-30",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Add a Biome lint gate and fix accessibility and hook-dependency findings"
+    },
     {
       "version": "2.0.4",
       "tag": "v2.0.4",
       "date": "2026-11-30",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Read the RFI Follow Up proof test folder from an environment variable"
     },
     {

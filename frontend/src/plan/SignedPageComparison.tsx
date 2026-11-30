@@ -88,11 +88,14 @@ export function SignedPageComparison({
     images: ComparisonImages | null;
   } | null>(null);
   const availableSignature = availableIds.join("\u0000");
+  // availableSignature encodes availableIds; the effect only needs to re-run when the id list changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: availableIds is keyed by availableSignature
   useEffect(() => {
     if (!availableIds.includes(selectedId)) {
       setSelectedId(availableIds[0] ?? "");
     }
   }, [availableSignature, selectedId]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: available is keyed by availableSignature
   useEffect(() => {
     if (!focusCode) return;
     const row = available.find((candidate) => candidate.code === focusCode);

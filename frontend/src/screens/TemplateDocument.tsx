@@ -103,6 +103,7 @@ export function TemplateDocument({
     }
   }, [bridge, draft.versionId, s]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fileSha256 is a deliberate reload trigger for the document preview
   useEffect(() => {
     void load();
   }, [load, draft.fileSha256]);

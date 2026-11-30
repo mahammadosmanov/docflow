@@ -124,7 +124,7 @@ describe("TemplateCells", () => {
   it("marks an Excel cell by address, skips merged cover cells and locks formulas", async () => {
     const { onMark } = mount(excel);
     const title = await screen.findByRole("button", { name: "Title" });
-    expect(title.getAttribute("colspan")).toBe("2");
+    expect(title.closest("td")?.getAttribute("colspan")).toBe("2");
     expect(screen.getByTitle("Formula cell")).toBeTruthy();
     fireEvent.click(title);
     fireEvent.click(screen.getByRole("button", { name: "Make editable" }));
@@ -138,7 +138,7 @@ describe("TemplateCells", () => {
   it("marks cells already chosen", async () => {
     mount(word, [{ key: "a", anchor: { table: 0, row: 0, cell: 0 } } as never]);
     const cell = await screen.findByRole("button", { name: "Label" });
-    expect(cell.className).toContain("marked");
+    expect(cell.closest("td")?.className).toContain("marked");
   });
 
   const copies = {

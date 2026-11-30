@@ -46,7 +46,7 @@ export function FollowUpExceptionsSettings({
   const loadOnOpen = useEffectEvent(() => void run());
   useEffect(() => {
     if (autoLoad) loadOnOpen();
-  }, [autoLoad, bridge]);
+  }, [autoLoad]);
 
   return (
     <SettingsGroup

@@ -5,6 +5,19 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.1.0 - 2026-11-30
+
+### Added
+
+- Biome lint gate (`npm run lint`, part of `npm run gate`). Biome is used because typescript-eslint does not support TypeScript 7.
+
+### Fixed
+
+- Form labels now have associated controls (Switch-based toggles included).
+- Template cells are native buttons inside table cells instead of `td` with `role="button"`.
+- Plan selection, Follow Up, template, and bulk-editor hook dependencies corrected; one intentional trigger documented with a biome-ignore.
+- Support preview `pre` has a region role and label.
+
 ## 2.0.4 - 2026-11-30
 
 ### Fixed

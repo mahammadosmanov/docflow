@@ -73,6 +73,7 @@ export function AdjustableDataRegion({
       window.removeEventListener("resize", updateBounds);
     };
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: height and fitRequest are triggers; the effect re-fits the region when they change
   useLayoutEffect(() => {
     const region = regionRef.current;
     if (fitPending.current && region) {

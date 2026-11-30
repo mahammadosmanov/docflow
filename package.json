@@ -1,6 +1,6 @@
 {
   "name": "docflow-desktop",
-  "version": "2.0.4",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,8 +17,9 @@
     "audit:docs": "node tools/docs_audit.mjs",
     "audit:source": "node tools/package_audit.mjs source",
     "audit:licenses": "node tools/license_audit.mjs",
-    "gate": "npm run version:check && npm run audit:docs && npm run audit:source && npm test && npm run build && cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml && npm run audit:licenses",
-    "tauri": "tauri"
+    "gate": "npm run version:check && npm run audit:docs && npm run lint && npm run audit:source && npm test && npm run build && cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml && npm run audit:licenses",
+    "tauri": "tauri",
+    "lint": "biome lint frontend/src"
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.4",
@@ -27,6 +28,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@tauri-apps/cli": "2.12.4",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",

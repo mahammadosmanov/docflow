@@ -37,6 +37,7 @@ export function useSavedParams({
     unknown
   > | null>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: defaults and setValues are deliberately omitted; a new object identity must not re-restore saved values
   useEffect(() => {
     setHydrated(false);
     setPreviousValues(null);

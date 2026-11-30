@@ -132,7 +132,7 @@ export function EditablePlanTable({
     if (bulkColumns.some((column) => column.key === bulkField)) return;
     setBulkField(bulkColumns[0]?.key ?? "");
     setBulkValue("");
-  }, [bulkField, detailsVisible, editor.columns]);
+  }, [bulkField, bulkColumns]);
 
   const choiceLabel = (field: string, value: string, column?: EditorColumn) =>
     editorChoiceLabel(choiceLabels, s, field, value, column);
@@ -254,7 +254,11 @@ export function EditablePlanTable({
         s={s}
       />
       {editor.bulkEnabled === true && (
-        <div className="bulk-editor" aria-label={s.t("editor.bulk.title")}>
+        <div
+          className="bulk-editor"
+          role="group"
+          aria-label={s.t("editor.bulk.title")}
+        >
           <PlanSelectionBar
             selectedCount={selectedIds.size}
             onSelectAll={selectAll}
