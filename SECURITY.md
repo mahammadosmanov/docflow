@@ -24,6 +24,8 @@ entries are historical unless explicitly marked `supported`.
 ## Security boundaries
 
 - Supabase service-role/secret keys are forbidden in desktop code.
+- Gemini Free (optional, selected by the operator) sends pasted email text to
+  Google. The offline extractor keeps email text on the device.
 - Access/refresh tokens remain in Windows Credential Manager or macOS Keychain and
   never cross to the webview.
 - Local authentication is a UI gate; server RLS is the cloud authorization boundary.

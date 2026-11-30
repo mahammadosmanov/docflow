@@ -5,6 +5,13 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.0.3 - 2026-11-30
+
+### Fixed
+
+- Document that optional Gemini Free sends pasted email text to Google (FEATURES, SECURITY).
+- Correct the frontend entry chunk size in KNOWN_ISSUES to the measured build.
+
 ## 2.0.2 - 2026-11-30
 
 ### Security

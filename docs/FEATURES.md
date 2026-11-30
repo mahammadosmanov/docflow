@@ -155,7 +155,11 @@
   number and location. Existing outputs are never overwritten.
 - RFI File Grouping Preview shows each approved destination and the evidence
   source. RFI Log Add labels proposed values from the request, workbook, or app
-  default when email extraction supplies fields.
+  default when email extraction supplies fields. Gemini Free is used only when
+  the operator selects it. It then sends the pasted email text (up to 30,000
+  characters) to Google's Gemini API. If Gemini is unavailable, DocFlow falls
+  back to private offline extraction. Do not use Gemini Free for confidential
+  company email.
 - Follow Up shows saved shared and legacy local exceptions when it opens.
   Manage them from Follow Up or Settings. The one-run field adds exceptions
   for the current Preview only.

@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.0.2",
+  "currentVersion": "2.0.3",
   "releases": [
+    {
+      "version": "2.0.3",
+      "tag": "v2.0.3",
+      "date": "2026-11-30",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Document Gemini Free data egress and correct the bundle size figures"
+    },
     {
       "version": "2.0.2",
       "tag": "v2.0.2",
       "date": "2026-11-30",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Remove unsafe inline styles from the Content Security Policy"
     },
     {

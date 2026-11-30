@@ -126,7 +126,7 @@ status and evidence in [`ACCEPTANCE.md`](ACCEPTANCE.md).
   encoded data. Later comparisons render on demand from the current Plan.
 - The frontend bundle is split by screen: Review, Queue, History, Recovery and
   Admin load on demand. The production build emits no size advisory; the entry
-  chunk measures 332 kB (99 kB gzip) and each locale 88-131 kB. Startup and
+  chunk measures 365.83 kB (109.32 kB gzip) at 2.0.2 (`npm run build`). Startup and
   package measurements remain the acceptance evidence for the native app.
 - macOS DMG creation can fail on hosts where `hdiutil` reports `Device not configured`.
 - The current macOS visual launch gate requires an unlocked desktop session; a
