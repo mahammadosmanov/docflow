@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.0.4 - 2026-11-30
+
+### Fixed
+
+- The ignored RFI Follow Up proof test reads its folder from DOCFLOW_OPERATOR_PROOF_DIR instead of a hard-coded /tmp path.
+
 ## 2.0.3 - 2026-11-30
 
 ### Fixed

@@ -5,20 +5,20 @@ use std::{
 };
 
 #[test]
-#[ignore = "requires /tmp/docflow_mac_proof files"]
+#[ignore = "set DOCFLOW_OPERATOR_PROOF_DIR to a private folder with RFI Log and Follow Up copies"]
 fn mac_live_proof_runs_follow_up_sync_losslessly() {
-    let log_path = PathBuf::from("/tmp/docflow_mac_proof/RFI Log.xlsm");
-    let follow_up_path = PathBuf::from("/tmp/docflow_mac_proof/Inspection Status Follow Up.xlsm");
-    let output_path =
-        PathBuf::from("/tmp/docflow_mac_proof/Inspection Status Follow Up - Synced.xlsm");
-
-    assert!(
-        log_path.exists(),
-        "RFI Log must exist in /tmp/docflow_mac_proof"
+    let proof_dir = PathBuf::from(
+        std::env::var("DOCFLOW_OPERATOR_PROOF_DIR")
+            .expect("set DOCFLOW_OPERATOR_PROOF_DIR to a private copy folder"),
     );
+    let log_path = proof_dir.join("RFI Log.xlsm");
+    let follow_up_path = proof_dir.join("Inspection Status Follow Up.xlsm");
+    let output_path = proof_dir.join("Inspection Status Follow Up - Synced.xlsm");
+
+    assert!(log_path.exists(), "RFI Log must exist in the proof folder");
     assert!(
         follow_up_path.exists(),
-        "Follow Up must exist in /tmp/docflow_mac_proof"
+        "Follow Up must exist in the proof folder"
     );
 
     let mut log_file = File::open(&log_path).expect("open RFI Log read-only");
