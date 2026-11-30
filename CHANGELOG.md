@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.0.2 - 2026-11-30
+
+### Security
+
+- Tighten the app Content Security Policy: `style-src` no longer allows `unsafe-inline`. Styles still apply through React and the bundled CSS (checked in a browser with the same policy; native WebView2 check is still required).
+
 ## 2.0.1 - 2026-11-30
 
 ### Fixed
