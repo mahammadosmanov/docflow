@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.1.1 - 2026-11-30
+
+### Changed
+
+- Split `platform/windows/printing.rs` into `printing/devmode.rs`, `pdf.rs`, `controlled.rs`, `image.rs`, `native_handler.rs`, `spool.rs`, and `util.rs`. Code moved without changes; source-text tests now read the whole module.
+
 ## 2.1.0 - 2026-11-30
 
 ### Added

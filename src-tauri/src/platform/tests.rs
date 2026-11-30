@@ -333,9 +333,25 @@ fn windows_multi_frame_image_reports_the_multi_page_warning_key() {
     assert_eq!(failure.message, "warn.print.multiPageImage");
 }
 
+/// The Windows printing module is split across printing.rs and printing/*.rs.
+/// Source-text checks read the whole module.
+fn windows_printing_source() -> String {
+    [
+        include_str!("windows/printing.rs"),
+        include_str!("windows/printing/controlled.rs"),
+        include_str!("windows/printing/devmode.rs"),
+        include_str!("windows/printing/image.rs"),
+        include_str!("windows/printing/native_handler.rs"),
+        include_str!("windows/printing/pdf.rs"),
+        include_str!("windows/printing/spool.rs"),
+        include_str!("windows/printing/util.rs"),
+    ]
+    .concat()
+}
+
 #[test]
 fn windows_image_frame_preflight_precedes_printer_context_and_spool_submission() {
-    let source = include_str!("windows/printing.rs");
+    let source = windows_printing_source();
     let print_image = source
         .split("fn print_image(")
         .nth(1)
@@ -354,7 +370,7 @@ fn windows_image_frame_preflight_precedes_printer_context_and_spool_submission()
 
 #[test]
 fn windows_image_inspection_preflights_frames_before_driver_validation() {
-    let source = include_str!("windows/printing.rs");
+    let source = windows_printing_source();
     let inspect = source
         .split("fn inspect(")
         .nth(1)
@@ -454,7 +470,7 @@ fn production_excel_pipeline_uses_only_validated_in_memory_controlled_pdf_submis
     assert!(construction.contains("WindowsControlledPdfSubmitter"));
     assert!(!construction.contains("ControlledPdfUnavailable"));
 
-    let printing = include_str!("windows/printing.rs");
+    let printing = windows_printing_source();
     let submitter = printing
         .split("impl ControlledPdfSubmitter for WindowsControlledPdfSubmitter")
         .nth(1)
