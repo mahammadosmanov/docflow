@@ -156,8 +156,9 @@
 - RFI File Grouping Preview shows each approved destination and the evidence
   source. RFI Log Add labels proposed values from the request, workbook, or app
   default when email extraction supplies fields.
-- Follow Up supports one-run exclusions in Preview. Approved users manage
-  shared or legacy local exceptions separately in Settings.
+- Follow Up shows saved shared and legacy local exceptions when it opens.
+  Manage them from Follow Up or Settings. The one-run field adds exceptions
+  for the current Preview only.
 - On Windows, an enabled startup preference repairs missing or stale startup
   registration the next time DocFlow opens.
 

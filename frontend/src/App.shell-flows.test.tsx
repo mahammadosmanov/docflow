@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { App } from "./App";
 import { makeStrings } from "./i18n";
-import { MockBridge } from "./lib/bridge";
+import { MockBridge, resetBridgeForTests } from "./lib/bridge";
 import type { Plan } from "./types";
 import { interceptMockBridge, signIn, registerAppTestCleanup } from "./test/appTestSupport";
 
@@ -81,6 +81,53 @@ describe("DocFlow shell: sign-in, navigation, recovery and forms", () => {
     ).toBeVisible();
     expect(screen.getByText("Kaynak klasör")).toBeVisible();
     expect(screen.getByText("Hedef klasör")).toBeVisible();
+  });
+
+  it("reloads saved Follow Up exceptions when the app reopens", async () => {
+    const strings = makeStrings("tr");
+    const shared = ["CIV-0099"];
+    const writes: Record<string, unknown>[] = [];
+    interceptMockBridge((method, params) => {
+      if (method === "settings/followUpExceptions") {
+        return { handled: true, value: { shared: [...shared], local: ["MEC-0346"] } };
+      }
+      if (method === "settings/changeFollowUpException") {
+        writes.push(params);
+        shared.push(String(params.code));
+        return { handled: true, value: { ok: true } };
+      }
+      return { handled: false };
+    });
+    const openSync = async () => {
+      await signIn();
+      fireEvent.click(await screen.findByText(
+        strings.t("op.rfi.follow_up_sync.title"),
+        { selector: "strong" },
+      ));
+      return screen.findByLabelText(strings.t("prefs.followUpExceptions.shared"));
+    };
+
+    const first = render(<App />);
+    expect(await openSync()).toHaveValue("CIV-0099");
+    expect(screen.getByLabelText(strings.t("prefs.followUpExceptions.local")))
+      .toHaveValue("MEC-0346");
+    expect(writes).toEqual([]);
+    fireEvent.change(screen.getByLabelText(strings.t("prefs.followUpExceptions.code")), {
+      target: { value: "CIV-0267" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: strings.t("prefs.followUpExceptions.add") }));
+    await waitFor(() => expect(screen.getByLabelText(strings.t("prefs.followUpExceptions.shared")))
+      .toHaveValue("CIV-0099\nCIV-0267"));
+    first.unmount();
+    resetBridgeForTests();
+
+    render(<App />);
+    expect(await openSync()).toHaveValue("CIV-0099\nCIV-0267");
+    expect(screen.getByLabelText(strings.t("param.rfi.followUp.exceptionRfis")))
+      .toHaveValue("");
+    expect(screen.getByLabelText(strings.t("prefs.followUpExceptions.local")))
+      .toHaveValue("MEC-0346");
+    expect(writes).toEqual([{ code: "CIV-0267", change: "addShared" }]);
   });
 
   it("hides page rotation in Single RFI mode and restores it in Multi RFI mode", async () => {

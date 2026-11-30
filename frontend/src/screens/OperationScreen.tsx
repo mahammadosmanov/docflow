@@ -53,6 +53,7 @@ import {
   ResultView,
 } from "./ResultView";
 import { BusyStage } from "./BusyStage";
+import { FollowUpExceptionsSettings } from "./FollowUpExceptionsSettings";
 import { PreviousValuesCard } from "./PreviousValuesCard";
 import { PrintQueueResumeCard } from "./PrintQueueResumeCard";
 import { RfiPrintFinderPanel } from "./RfiPrintFinderPanel";
@@ -336,6 +337,9 @@ export function OperationScreen({
                   />
                 )}
               </section>
+              {operation.id === "rfi.follow_up_sync" && (
+                <FollowUpExceptionsSettings bridge={bridge} s={s} autoLoad />
+              )}
               {error && <Notice id="operation-error" kind="error">{error}</Notice>}
               {saveError && <Notice kind="error">{saveError}</Notice>}
             </div>

@@ -1,5 +1,9 @@
 # DocFlow project memory
 
+- Follow Up exception lists use the separate Rust-backed settings command. The
+  sync screen reads them on open. Do not prefill the transient Preview field
+  with saved codes or persist list changes as a side effect of Preview.
+
 - For process scans, preserve the independent two-resolution cover confirmation
   and exact RFI evidence while tuning speed. OCR page caches are scoped to
   analysis inputs and OCR resources, plus the existing owner and file identity.

@@ -1,6 +1,11 @@
 # DocFlow project state
 
-Updated: 2026-11-28
+Updated: 2026-11-30
+
+## Follow Up Sync exception lists (2.0.1)
+
+- The sync screen loads shared and legacy local lists on open and reuses the
+  explicit Settings editor. One-run text remains separate from saved lists.
 
 ## Workflow reliability and retirement (2.0.0)
 

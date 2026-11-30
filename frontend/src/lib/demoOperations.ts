@@ -206,6 +206,18 @@ export const demoRfiFollowUpOperation: OperationDef = {
       visibleWhen: {},
       helpKey: "param.rfi.followUp.followUpWorkbook.help",
     },
+    {
+      name: "exception_rfis",
+      kind: "longText",
+      labelKey: "param.rfi.followUp.exceptionRfis",
+      default: "",
+      required: false,
+      choices: [],
+      choiceLabels: {},
+      visibleWhen: {},
+      remember: false,
+      helpKey: "param.rfi.followUp.exceptionRfis.help",
+    },
   ],
 };
 
