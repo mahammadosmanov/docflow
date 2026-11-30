@@ -25,15 +25,16 @@ that skipped exceptions need no warning.
   inherited local `followUpExceptions` codes, and codes entered for this run.
   If the shared list is unavailable, Preview warns that it is using only the
   local and one-run codes.
-- Approved users manage the shared list in Settings through one explicit add
-  or remove per canonical code. The native command confirms that code's
-  resulting state. Shared edits use the existing table and access policies
+- Follow Up Sync loads the saved lists when it opens. Approved users manage
+  the shared list there or in Settings through one explicit add or remove per
+  canonical code. The native command confirms the resulting state for that
+  code. Shared edits use the existing table and access policies
   (`docs/supabase_follow_up_exceptions.sql`) and leave other codes untouched.
 - Older settings may contain a mix of previously shared codes and codes added
   while offline. Keep them as local protections because their provenance is
-  unknown. Settings displays them separately and can remove them from this
-  computer. Old entries never upload automatically. New shared edits do not
-  create local copies.
+  unknown. Follow Up Sync and Settings display them separately and can remove
+  them from this computer. Old entries never upload automatically. New shared
+  edits do not create local copies.
 - An exception RFI is removed from the Log records before classification and
   Road row planning. Sync therefore never places, restores, moves, removes or
   reports it, and never counts it as deleted from the Log.

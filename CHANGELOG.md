@@ -5,6 +5,13 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.0.1 - 2026-11-30
+
+### Fixed
+
+- Load saved shared and local RFI exceptions when Follow Up Sync opens. Manage
+  the saved lists from Follow Up Sync or Settings. Preview remains read-only.
+
 ## 2.0.0 - 2026-11-28
 
 ### Removed

@@ -1,5 +1,5 @@
 import { FileSearch } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Notice } from "../components/feedback";
 import { Button } from "../components/ui";
 import { humanError } from "../helpers";
@@ -8,11 +8,19 @@ import type { Bridge } from "../lib/bridge";
 import type { CommandParams, CommandResult } from "../lib/commands";
 import { SettingsGroup } from "./SettingsParts";
 
-export function FollowUpExceptionsSettings({ bridge, s }: { bridge: Bridge; s: Strings }) {
+export function FollowUpExceptionsSettings({
+  bridge,
+  s,
+  autoLoad = false,
+}: {
+  bridge: Bridge;
+  s: Strings;
+  autoLoad?: boolean;
+}) {
   type Change = CommandParams<"settings/changeFollowUpException">["change"];
   const [list, setList] = useState<CommandResult<"settings/followUpExceptions">>();
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(autoLoad);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
@@ -35,15 +43,20 @@ export function FollowUpExceptionsSettings({ bridge, s }: { bridge: Bridge; s: S
     }
   };
 
+  const loadOnOpen = useEffectEvent(() => void run());
+  useEffect(() => {
+    if (autoLoad) loadOnOpen();
+  }, [autoLoad, bridge]);
+
   return (
     <SettingsGroup
       title={s.t("prefs.followUpExceptions.title")}
       help={s.t("prefs.followUpExceptions.help")}
       icon={<FileSearch />}
     >
-      <div className="support-diagnostics-actions">
+      <div className="support-diagnostics-actions" aria-busy={busy}>
         <Button variant="secondary" disabled={busy} onClick={() => void run()}>
-          {s.t("prefs.followUpExceptions.load")}
+          {s.t(busy && !list ? "prefs.followUpExceptions.loading" : "prefs.followUpExceptions.load")}
         </Button>
       </div>
       {list && (
