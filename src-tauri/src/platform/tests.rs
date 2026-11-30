@@ -535,3 +535,21 @@ fn pdf_page_size_maps_to_a_known_paper_within_two_percent() {
         );
     }
 }
+
+#[test]
+fn exif_orientation_maps_every_value_to_a_rotate_flip() {
+    use crate::platform::exif_orientation_rotate_flip;
+    // EXIF 1 and unknown values need no transform.
+    assert_eq!(exif_orientation_rotate_flip(1), None);
+    assert_eq!(exif_orientation_rotate_flip(0), None);
+    assert_eq!(exif_orientation_rotate_flip(9), None);
+    // GDI+ RotateFlipType values, from windows-sys GdiPlus constants.
+    let expected = [(2, 4), (3, 2), (4, 6), (5, 5), (6, 1), (7, 7), (8, 3)];
+    for (orientation, flip) in expected {
+        assert_eq!(
+            exif_orientation_rotate_flip(orientation),
+            Some(flip),
+            "orientation {orientation}"
+        );
+    }
+}

@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.1.2 - 2026-11-30 (preview, not released)
+
+### Fixed
+
+- Printing a JPEG honours its EXIF orientation, so a phone photo taken in portrait prints upright. Windows runtime check pending.
+
 ## 2.1.1 - 2026-11-30
 
 ### Changed

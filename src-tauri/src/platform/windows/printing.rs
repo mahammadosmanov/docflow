@@ -26,10 +26,12 @@ use windows_sys::Win32::{
         GdiPlus::{
             GdipCreateFromHDC, GdipDeleteGraphics, GdipDisposeImage, GdipDrawImageRectI,
             GdipGetImageHeight, GdipGetImageHorizontalResolution, GdipGetImageVerticalResolution,
-            GdipGetImageWidth, GdipImageGetFrameCount, GdipImageGetFrameDimensionsCount,
-            GdipImageGetFrameDimensionsList, GdipImageSelectActiveFrame, GdipLoadImageFromFile,
-            GdipSetInterpolationMode, GdiplusShutdown, GdiplusStartup, GdiplusStartupInput,
-            GpGraphics, GpImage, InterpolationModeHighQualityBicubic, Ok as GDI_PLUS_OK,
+            GdipGetImageWidth, GdipGetPropertyItem, GdipGetPropertyItemSize,
+            GdipImageGetFrameCount, GdipImageGetFrameDimensionsCount,
+            GdipImageGetFrameDimensionsList, GdipImageRotateFlip, GdipImageSelectActiveFrame,
+            GdipLoadImageFromFile, GdipSetInterpolationMode, GdiplusShutdown, GdiplusStartup,
+            GdiplusStartupInput, GpGraphics, GpImage, InterpolationModeHighQualityBicubic,
+            Ok as GDI_PLUS_OK, PropertyItem, RotateFlipType,
         },
         Printing::{
             ClosePrinter, DocumentPropertiesW, EnumJobsW, EnumPrintersW, GetDefaultPrinterW,
@@ -52,9 +54,10 @@ use crate::platform::excel::{ControlledPdfSubmitter, ExportedWorksheetPdf};
 use crate::platform::{
     WindowsJobQueryError, WindowsPostSubmissionObservation, WindowsSubmittedJobStatus,
     classify_windows_job_query_error, classify_windows_submitted_job_observation,
-    consume_controlled_page_bytes, map_controlled_print_failure, select_windows_submitted_job,
-    validate_windows_image_frame_count, windows_post_submission_cancellation,
-    windows_post_submission_failure, windows_post_submission_observation_error,
+    consume_controlled_page_bytes, exif_orientation_rotate_flip, map_controlled_print_failure,
+    select_windows_submitted_job, validate_windows_image_frame_count,
+    windows_post_submission_cancellation, windows_post_submission_failure,
+    windows_post_submission_observation_error,
 };
 use crate::print_queue::{
     PrintAdapter, PrintFailure, PrintJob, PrintJobSupport, PrintSettings, PrinterInventory,
@@ -116,6 +119,7 @@ impl PrintAdapter for WindowsPrintAdapter {
         if CONTROLLED_IMAGE_FORMATS.contains(&extension.as_str()) {
             let _runtime = GdiPlusRuntime::start()?;
             let image = GdiPlusImage::load(path)?;
+            image.apply_exif_orientation()?;
             let (_, frame_count) = image.frame_dimension()?;
             validate_windows_image_frame_count(frame_count)?;
             let _ = validated_devmode(printer, settings)?;

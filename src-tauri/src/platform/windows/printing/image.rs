@@ -1,6 +1,9 @@
 //! Windows printing helpers split out of printing.rs.
 use super::*;
 
+const EXIF_ORIENTATION_TAG: u32 = 0x0112;
+const EXIF_TYPE_SHORT: u16 = 3;
+
 pub(super) struct GdiPlusRuntime(usize);
 
 impl GdiPlusRuntime {
@@ -34,6 +37,43 @@ impl Drop for GdiPlusRuntime {
 pub(super) struct GdiPlusImage(*mut GpImage);
 
 impl GdiPlusImage {
+    /// Rotates or flips the decoded pixels to match the JPEG EXIF orientation,
+    /// so the printed photo matches what the camera showed.
+    pub(super) fn apply_exif_orientation(&self) -> Result<(), PrintFailure> {
+        let mut size = 0u32;
+        // SAFETY: self.0 is a live GDI+ image, and size is a live out-pointer.
+        if unsafe { GdipGetPropertyItemSize(self.0, EXIF_ORIENTATION_TAG, &mut size) }
+            != GDI_PLUS_OK
+            || size < size_of::<PropertyItem>() as u32
+        {
+            return Ok(());
+        }
+        let mut buffer = AlignedBuffer::new(size as usize);
+        // SAFETY: buffer holds size bytes and is aligned for PropertyItem; GDI+ writes at most size bytes.
+        if unsafe { GdipGetPropertyItem(self.0, EXIF_ORIENTATION_TAG, size, buffer.as_mut_ptr()) }
+            != GDI_PLUS_OK
+        {
+            return Ok(());
+        }
+        // SAFETY: GDI+ filled buffer with a PropertyItem header at its start.
+        let item = unsafe { std::ptr::read_unaligned(buffer.as_ptr::<PropertyItem>()) };
+        if item.r#type != EXIF_TYPE_SHORT || item.length < 2 || item.value.is_null() {
+            return Ok(());
+        }
+        // SAFETY: the SHORT value lies inside buffer, which GDI+ sized from the item length (at least 2 bytes checked above).
+        let orientation = unsafe { std::ptr::read_unaligned(item.value.cast::<u16>()) };
+        let Some(flip) = exif_orientation_rotate_flip(orientation) else {
+            return Ok(());
+        };
+        // SAFETY: self.0 is a live GDI+ image; flip is a valid RotateFlipType value (0 to 7).
+        if unsafe { GdipImageRotateFlip(self.0, flip as RotateFlipType) } != GDI_PLUS_OK {
+            return Err(PrintFailure::failed(
+                "Windows could not apply the photo orientation",
+            ));
+        }
+        Ok(())
+    }
+
     pub(super) fn load(path: &Path) -> Result<Self, PrintFailure> {
         let path = wide_os(path.as_os_str());
         let mut image = null_mut();
@@ -162,6 +202,7 @@ pub(super) fn print_image(
 ) -> Result<(), PrintFailure> {
     let _runtime = GdiPlusRuntime::start()?;
     let image = GdiPlusImage::load(Path::new(&job.path))?;
+    image.apply_exif_orientation()?;
     let (frame_dimension, frame_count) = image.frame_dimension()?;
     validate_windows_image_frame_count(frame_count)?;
     if cancelled() {

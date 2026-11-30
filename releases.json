@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.1.1",
+  "currentVersion": "2.1.2",
   "releases": [
+    {
+      "version": "2.1.2",
+      "tag": "v2.1.2",
+      "date": "2026-11-30",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Honour EXIF orientation when printing photos (test build; Windows check pending, not yet on main)"
+    },
     {
       "version": "2.1.1",
       "tag": "v2.1.1",
       "date": "2026-11-30",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Split the Windows printing module into focused submodules without behavior change"
     },
     {

@@ -169,3 +169,19 @@ pub(crate) fn paper_for_page(width_points: f32, height_points: f32) -> Option<&'
         (close(short, want_short) && close(long, want_long)).then_some(name)
     })
 }
+
+/// Maps an EXIF orientation value to a GDI+ RotateFlipType value.
+///
+/// Orientation 1 and unknown values need no transform.
+pub(crate) const fn exif_orientation_rotate_flip(orientation: u16) -> Option<u32> {
+    match orientation {
+        2 => Some(4), // RotateNoneFlipX
+        3 => Some(2), // Rotate180FlipNone
+        4 => Some(6), // Rotate180FlipX
+        5 => Some(5), // Rotate90FlipX
+        6 => Some(1), // Rotate90FlipNone
+        7 => Some(7), // Rotate270FlipX
+        8 => Some(3), // Rotate270FlipNone
+        _ => None,    // 1 and unknown values: no change
+    }
+}
