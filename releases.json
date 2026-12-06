@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.1.1",
+  "currentVersion": "2.1.3",
   "releases": [
+    {
+      "version": "2.1.3",
+      "tag": "v2.1.3",
+      "date": "2026-12-06",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Stage Signed RFIs accepts scanner PDFs with an off-by-one cross-reference table"
+    },
     {
       "version": "2.1.1",
       "tag": "v2.1.1",
       "date": "2026-11-30",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Split the Windows printing module into focused submodules without behavior change"
     },
     {

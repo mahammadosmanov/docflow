@@ -160,12 +160,26 @@ pub(super) fn parse_classic_xref(mut parser: Parser<'_>) -> Result<XrefSection, 
                 trailer,
             });
         }
-        let first = parser.read_unsigned()?;
+        let mut first = parser.read_unsigned()?;
         let count = parser.read_unsigned()?;
         for index in 0..count {
             let offset = parser.read_unsigned()?;
             let generation = parser.read_unsigned()?;
             let status = parser.read_word()?;
+            // Some scanner producers number the first subsection from 1 yet
+            // still emit the object-0 head entry (free, generation 65535).
+            // That entry can only be object 0, so the subsection is shifted.
+            // Every later entry is still verified against its object header.
+            if index == 0
+                && first == 1
+                && offset == 0
+                && generation == 65535
+                && status == b"f"
+                && entries.is_empty()
+                && defined.is_empty()
+            {
+                first = 0;
+            }
             let number = u32::try_from(first + index)
                 .map_err(|_| PdfError::new("xref object number overflow"))?;
             defined.insert(number);

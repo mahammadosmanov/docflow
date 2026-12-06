@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.1.3 - 2026-12-06
+
+### Fixed
+
+- Stage Signed RFIs no longer refuses scanner PDFs whose cross-reference table starts at object 1 but still lists the usual free entry for object 0 (error "PDF cross-reference for object N is inconsistent"). DocFlow now reads that table from object 0, as other PDF readers do. Every object is still checked against its own header, so a damaged table is still refused.
+
 ## 2.1.1 - 2026-11-30
 
 ### Changed

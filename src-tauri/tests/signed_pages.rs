@@ -631,6 +631,47 @@ fn valid_indirect_stream_length_is_inspected_and_staged_without_fidelity_loss() 
 }
 
 #[test]
+fn scanner_xref_subsection_that_starts_at_one_with_the_free_head_entry_is_read_as_zero_based() {
+    let fixture = tempfile::TempDir::new().unwrap();
+    let signed = fixture.path().join("off-by-one-xref.pdf");
+    write_signed(&signed, false);
+    let expected = inspect(&signed).unwrap();
+
+    let mut bytes = fs::read(&signed).unwrap();
+    let header = bytes
+        .windows(b"xref\n0 ".len())
+        .rposition(|window| window == b"xref\n0 ")
+        .unwrap();
+    bytes[header + b"xref\n".len()] = b'1';
+    fs::write(&signed, &bytes).unwrap();
+
+    let facts = inspect(&signed).expect("off-by-one head entry is a known producer defect");
+    assert_eq!(facts.page_count, expected.page_count);
+    assert_eq!(facts.pages[0].content_hash, expected.pages[0].content_hash);
+}
+
+#[test]
+fn xref_subsection_starting_at_one_without_a_free_head_entry_still_fails_closed() {
+    let fixture = tempfile::TempDir::new().unwrap();
+    let signed = fixture.path().join("shifted-xref.pdf");
+    write_signed(&signed, false);
+    let mut bytes = fs::read(&signed).unwrap();
+    let header = bytes
+        .windows(b"xref\n0 ".len())
+        .rposition(|window| window == b"xref\n0 ")
+        .unwrap();
+    bytes[header + b"xref\n".len()] = b'1';
+    let head = bytes
+        .windows(b"0000000000 65535 f".len())
+        .position(|window| window == b"0000000000 65535 f")
+        .unwrap();
+    bytes[head + 11..head + 16].copy_from_slice(b"00000");
+    fs::write(&signed, &bytes).unwrap();
+
+    assert!(inspect(&signed).is_err());
+}
+
+#[test]
 fn malformed_and_cyclic_indirect_stream_lengths_fail_closed() {
     let fixture = tempfile::TempDir::new().unwrap();
     let malformed = fixture.path().join("malformed-length.pdf");
