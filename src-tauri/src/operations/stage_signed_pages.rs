@@ -498,6 +498,7 @@ where
     Ok(plan)
 }
 
+mod cover_checks;
 mod ocr_cache;
 mod parallel;
 mod revise;
@@ -505,6 +506,7 @@ mod scan;
 mod signed_candidate;
 mod support;
 mod warnings;
+pub use cover_checks::attach_cover_checks;
 use ocr_cache::*;
 use parallel::*;
 pub use revise::*;

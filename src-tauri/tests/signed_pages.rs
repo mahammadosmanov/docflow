@@ -1807,3 +1807,80 @@ fn operator_ventoy_signed_pages_preview_matches_nine_real_rfi_files() {
     }
     assert_eq!(fs::read_dir(review.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn signed_stage_second_read_shows_the_scanned_rfi_cell_and_warns_on_a_different_number() {
+    use docflow_lib::operations::{
+        process_scans::CoverEvidence, stage_signed_pages::attach_cover_checks,
+    };
+    const SECOND_CODE: &str = "AZE-SUN-INT-QMS-RFI-MEC-0249";
+    let fixture = tempfile::TempDir::new().unwrap();
+    let (signed_root, archive_root, review_root) = roots(&fixture);
+    write_signed(&signed_root.join("combined.pdf"), true);
+    write_rich_archive(&archive_root.join("CIV").join(filename_for(CODE)));
+    write_rich_archive(&archive_root.join("MEC").join(filename_for(SECOND_CODE)));
+    let ocr = PageFixtureOcr {
+        codes: BTreeMap::from([
+            (("combined.pdf".to_string(), 0), CODE.to_string()),
+            (("combined.pdf".to_string(), 1), SECOND_CODE.to_string()),
+        ]),
+        previews: false,
+    };
+    let mut plan = preview(
+        &params(&signed_root, &archive_root, &review_root, false),
+        &ocr,
+        |_| {},
+        || false,
+    )
+    .unwrap();
+
+    attach_cover_checks(&mut plan, |source, page| {
+        assert_eq!(source.file_name().unwrap(), "combined.pdf");
+        Some(CoverEvidence {
+            crop_data_url: Some(format!("data:image/png;base64,PAGE{page}")),
+            reread_tail: Some(if page == 0 { "CIV-0064" } else { "MEC-0192" }.to_string()),
+        })
+    });
+
+    let rows = plan.meta["editor"]["rows"].as_array().unwrap();
+    assert_eq!(rows[0]["coverCrop"], "data:image/png;base64,PAGE0");
+    assert_eq!(rows[0]["rereadKey"], "rfi.fastScan.reread.agrees");
+    assert_eq!(rows[1]["coverCrop"], "data:image/png;base64,PAGE1");
+    assert_eq!(rows[1]["rereadKey"], "rfi.fastScan.reread.differs");
+    assert!(
+        plan.meta["editor"]["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|column| column["key"] == "rereadKey")
+    );
+    let differs = plan
+        .warnings
+        .iter()
+        .filter(|warning| warning.key == "warn.rfi.fastScan.rereadDiffers")
+        .collect::<Vec<_>>();
+    assert_eq!(differs.len(), 1);
+    assert!(differs[0].subject.contains(SECOND_CODE));
+
+    // A second attach replaces the first result and never doubles the column or warning.
+    attach_cover_checks(&mut plan, |_, _| None);
+    assert_eq!(
+        plan.meta["editor"]["rows"][0]["rereadKey"],
+        "rfi.fastScan.reread.unavailable"
+    );
+    assert!(plan.meta["editor"]["rows"][0]["coverCrop"].is_null());
+    assert!(
+        plan.warnings
+            .iter()
+            .all(|warning| warning.key != "warn.rfi.fastScan.rereadDiffers")
+    );
+    assert_eq!(
+        plan.meta["editor"]["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|column| column["key"] == "rereadKey")
+            .count(),
+        1
+    );
+}

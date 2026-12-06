@@ -172,7 +172,7 @@ pub struct CoverEvidence {
     pub reread_tail: Option<String>,
 }
 
-const REREAD_WARNING: &str = "warn.rfi.fastScan.rereadDiffers";
+pub(crate) const REREAD_WARNING: &str = "warn.rfi.fastScan.rereadDiffers";
 
 /// `DISCIPLINE-NNNN` of a canonical code.
 fn code_tail(code: &str) -> String {
@@ -184,7 +184,7 @@ fn code_tail(code: &str) -> String {
     )
 }
 
-fn reread_key(tail: Option<&str>, code: &str) -> &'static str {
+pub(crate) fn reread_key(tail: Option<&str>, code: &str) -> &'static str {
     match tail {
         None => "rfi.fastScan.reread.unavailable",
         Some(tail) if tail == code_tail(code) => "rfi.fastScan.reread.agrees",

@@ -167,7 +167,9 @@ export function PlanView({
               />
             )}
             {plan.steps.length > 0 && <PlanExactEffects plan={plan} s={s} />}
-            {isScanEditor && <CoverCropStrip rows={editorRows} s={s} />}
+            {(isScanEditor || signedStage) && (
+              <CoverCropStrip rows={editorRows} s={s} />
+            )}
           </>
         ) : (
           <>

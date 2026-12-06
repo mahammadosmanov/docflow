@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.1.3",
+  "currentVersion": "2.2.0",
   "releases": [
+    {
+      "version": "2.2.0",
+      "tag": "v2.2.0",
+      "date": "2026-12-06",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Stage Signed RFIs shows the scanned RFI number cell and a second read, like Fast RFI Scan"
+    },
     {
       "version": "2.1.3",
       "tag": "v2.1.3",
       "date": "2026-12-06",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Stage Signed RFIs accepts scanner PDFs with an off-by-one cross-reference table"
     },
     {

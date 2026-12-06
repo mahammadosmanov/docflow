@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.2.0 - 2026-12-06
+
+### Added
+
+- Stage Signed RFIs now shows the same RFI number evidence as Fast RFI Scan. Each row in Preview gets a second read of the printed RFI No. cell on the signed page. The "Second read" column says Matches, Differs, or Not available. A small picture of the scanned cell, titled "RFI No. as scanned", appears under the Preview table, so you can check that DocFlow found the right RFI. A different second read adds a warning but never blocks Apply. If the cell cannot be read, the row stays unverified and the Preview is unchanged.
+
 ## 2.1.3 - 2026-12-06
 
 ### Fixed
