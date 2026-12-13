@@ -1,6 +1,6 @@
 import { keyed } from "../lib/keyed";
 import { Copy, FileUp, History, Plus, Save, Send, Trash2 } from "lucide-react";
-import { type Ref, useImperativeHandle, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState } from "react";
 import { Button, Header } from "../components/ui";
 import { Notice } from "../components/feedback";
 import { type Strings } from "../i18n";
@@ -99,6 +99,7 @@ export function TemplateEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [resolutions, setResolutions] = useState<TemplateReplacementResolution[]>([]);
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -157,7 +158,7 @@ export function TemplateEditor({
     }
   };
 
-  const save = async () => {
+  const writeDraft = async () => {
     const next = await bridge.call("templates/saveDraft", {
       versionId: draft.versionId,
       revision: draft.revision,
@@ -173,6 +174,27 @@ export function TemplateEditor({
     setSaved(true);
     return next;
   };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      return await writeDraft();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      if (event.repeat || busy || !dirty || document.querySelector('[aria-modal="true"]')) return;
+      void run(save);
+    };
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  });
 
   const updateField = (index: number, patch: Partial<TemplateFieldMap["fields"][number]>) =>
     setMap((current) => ({
@@ -337,8 +359,8 @@ export function TemplateEditor({
             <Button variant="secondary" icon={<History />} disabled={busy || dirty} onClick={openVersions}>
               {s.t("templates.versions.open")}
             </Button>
-            <Button variant="secondary" icon={<Save />} disabled={busy} onClick={() => void run(save)}>
-              {s.t("templates.editor.save")}
+            <Button variant="secondary" icon={<Save />} aria-keyshortcuts="Control+S Meta+S" disabled={busy} onClick={() => void run(save)}>
+              {s.t(saving ? "templates.editor.saving" : "templates.editor.save")}
             </Button>
             <Button
               icon={<Send />}
@@ -364,7 +386,7 @@ export function TemplateEditor({
           {unresolved.length > 0 && (
             <Notice kind="info">{s.t("templates.check.blocked")}</Notice>
           )}
-          {dirty && <Notice kind="info">{s.t("templates.editor.unsaved")}</Notice>}
+          {dirty && !saving && <Notice kind="info">{s.t("templates.editor.unsaved")}</Notice>}
           {saved && !dirty && <Notice kind="info">{s.t("templates.editor.saved")}</Notice>}
           {error && <Notice kind="error">{error}</Notice>}
         </section>

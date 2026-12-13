@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.4.0",
+  "currentVersion": "2.5.0",
   "releases": [
+    {
+      "version": "2.5.0",
+      "tag": "v2.5.0",
+      "date": "2026-12-13",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Improve daily review, comparison, keyboard access and recovery guidance"
+    },
     {
       "version": "2.4.0",
       "tag": "v2.4.0",
       "date": "2026-12-13",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Check reliability evidence and require successful quality checks for the exact release commit"
     },
     {

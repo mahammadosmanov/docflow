@@ -23,6 +23,7 @@ import {
 } from "../types";
 import { PlanCell } from "./PlanCell";
 import { PlanFilterBar } from "./PlanFilterBar";
+import { usePlanReviewKeys } from "./usePlanReviewKeys";
 import { usePlanSelection } from "./usePlanSelection";
 import { useEditorColumnWidths } from "./useEditorColumnWidths";
 import { PlanSelectionBar } from "./PlanSelectionBar";
@@ -36,6 +37,9 @@ import {
   applyEditorValue,
   choicesForRow,
   filterRowIndices,
+  needsPlanReview,
+  isPlanEditorReady,
+  type PlanRowFilter,
   duplicateRowAt,
   moveRowAt,
   removeRowAt,
@@ -59,6 +63,8 @@ export function EditablePlanTable({
     ? (editor.columns as EditorColumn[])
     : [];
   const headerId = useId();
+  const shortcutsId = useId();
+  const { tableRef, searchRef } = usePlanReviewKeys();
   const { columnWidth, setColumnWidth } = useEditorColumnWidths(editor);
   const groupField = String(editor.groupField ?? "rfiNo");
   const autocomplete =
@@ -109,14 +115,33 @@ export function EditablePlanTable({
   }, [rows, groupField, editor.kind, editor.selectionEnabled, hasRowActions]);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterMode, setFilterMode] = useState<"all" | "changes" | "review">(
-    "all",
+  const unresolved = useMemo(() => {
+    const indices = new Set<number>();
+    rows.forEach((row, index) => {
+      if (
+        needsPlanReview(row) ||
+        !isPlanEditorReady(editor, [row]) ||
+        (scanCodeCounts.get(row.code) ?? 0) > 1
+      ) {
+        indices.add(index);
+      }
+    });
+    return indices;
+  }, [rows, editor, scanCodeCounts]);
+  const [chosenFilter, setFilterMode] = useState<PlanRowFilter | null>(() =>
+    unresolved.size > 0 && unresolved.size < rows.length ? null : "all",
   );
+  const filterMode = chosenFilter ?? (unresolved.size ? "review" : "all");
+  // A partial correction may already pass validation. Do not unmount its input.
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const normalizedSearch = searchTerm.trim().toLowerCase();
   const filteredRowIndices = useMemo(
-    () => filterRowIndices(rows, filterMode, normalizedSearch),
-    [rows, filterMode, normalizedSearch],
+    () => filterRowIndices(
+      rows, filterMode, normalizedSearch,
+      (index) => unresolved.has(index) || index === editingIndex,
+    ),
+    [rows, filterMode, normalizedSearch, unresolved, editingIndex],
   );
   const {
     rowId,
@@ -148,6 +173,7 @@ export function EditablePlanTable({
 
   const update = (index: number, key: string, value: string | boolean) => {
     const next = rows.map((row) => ({ ...row }));
+    if (filterMode === "review") setEditingIndex(index);
     applyValue(next[index], key, value);
     onChange(next);
   };
@@ -176,7 +202,9 @@ export function EditablePlanTable({
     if (next) onChange(next);
   };
 
+  const rowsHidden = filteredRowIndices.length !== rows.length;
   const move = (index: number, direction: -1 | 1) => {
+    if (rowsHidden) return;
     const next = moveRowAt(rows, index, direction);
     if (next) onChange(next);
   };
@@ -245,6 +273,7 @@ export function EditablePlanTable({
         </div>
       </div>
       <PlanFilterBar
+        searchRef={searchRef}
         searchTerm={searchTerm}
         filterMode={filterMode}
         onSearchTermChange={setSearchTerm}
@@ -290,12 +319,16 @@ export function EditablePlanTable({
           />
         </fieldset>
       )}
+      <small className="review-shortcuts" id={shortcutsId}>{s.t("review.table.shortcuts")}</small>
       <AdjustableDataRegion
         s={s}
         className="editor-scroll"
         label={s.t(String(editor.titleKey ?? "rfi.editor.title"))}
       >
         <table
+          ref={tableRef}
+          aria-describedby={shortcutsId}
+          aria-keyshortcuts="J K Alt+ArrowDown"
           className="editor-table"
           style={{ tableLayout: "fixed", width: `${tableWidth}px`, minWidth: 0 }}
         >
@@ -330,7 +363,7 @@ export function EditablePlanTable({
             s={s}
           />
           <tbody>
-            {filteredRowIndices.map((rowIndex) => {
+            {filteredRowIndices.map((rowIndex, position) => {
               const row = rows[rowIndex];
               const sheet = String(row._sheet ?? "");
               const groupCount = groupCounts.get(row[groupField]) ?? 0;
@@ -343,7 +376,13 @@ export function EditablePlanTable({
                 <tr
                   key={id}
                   className={selectedIds.has(id) ? "selected-row" : ""}
-                  tabIndex={canToggleEnabled ? 0 : undefined}
+                  data-unresolved={unresolved.has(rowIndex) || undefined}
+                  tabIndex={
+                    editor.selectionEnabled === true
+                      ? undefined
+                      : canToggleEnabled || position === 0 ? 0 : -1
+                  }
+                  onBlur={editingIndex === rowIndex ? () => setEditingIndex(null) : undefined}
                   onKeyDown={canToggleEnabled ? (event) => {
                     if (event.key === " " && event.target === event.currentTarget) {
                       event.preventDefault();
@@ -443,7 +482,7 @@ export function EditablePlanTable({
                       groupCount={groupCount}
                       reorderable={editor.reorderable === true}
                       duplicateEnabled={editor.duplicateEnabled === true}
-                      onMove={move}
+                      onMove={rowsHidden ? undefined : move}
                       onDuplicate={duplicate}
                       onRemove={remove}
                       s={s}

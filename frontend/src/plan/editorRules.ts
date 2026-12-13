@@ -223,11 +223,21 @@ export function moveRowAt(
 
 export type PlanRowFilter = "all" | "changes" | "review";
 
+/** Ready and synchronized rows can also carry a reason or be locked. */
+export function needsPlanReview(row: Record<string, unknown>): boolean {
+  const disposition = String(row.disposition ?? "").split(".").pop();
+  if (disposition === "manualReview" || disposition === "manual_review") return true;
+  if (disposition === "ready" || disposition === "alreadySynced" ||
+      disposition === "alreadyCompleted" || disposition === "statusNotBlank") return false;
+  return row.selectable === false || Boolean(row.reasonKey);
+}
+
 /** Indices of rows that pass the filter. `normalizedSearch` is trimmed and lowercased by the caller. */
 export function filterRowIndices(
   rows: Record<string, unknown>[],
   filterMode: PlanRowFilter,
   normalizedSearch: string,
+  inReview: (index: number) => boolean = (index) => needsPlanReview(rows[index]),
 ): number[] {
   return rows.flatMap((row, index) => {
     if (filterMode === "changes") {
@@ -236,12 +246,7 @@ export function filterRowIndices(
         row.enabled === true;
       if (!isChange) return [];
     } else if (filterMode === "review") {
-      const isReview =
-        row.disposition === "manual_review" ||
-        Boolean(row.reasonKey) ||
-        row.selectable === false ||
-        row.enabled === false;
-      if (!isReview) return [];
+      if (!inReview(index)) return [];
     }
     if (normalizedSearch) {
       const matches = Object.values(row).some((val) =>

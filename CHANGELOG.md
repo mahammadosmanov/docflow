@@ -5,6 +5,15 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.5.0 - 2026-12-13
+
+### Added
+
+- Save an edited template draft with Ctrl+S or Command+S without publishing it. Show when a save is in progress and keep the input if the save fails.
+- Start with rows that need review. Show the full approval scope and provide keyboard navigation, search and a return to all rows.
+- Keep zoom and position between signed-page comparisons. Jump to the next missing archive choice.
+- Show interrupted work on Home and explain uncertain file and print outcomes in Recovery. Checking status never repeats a job.
+
 ## 2.4.0 - 2026-12-13
 
 ### Added

@@ -1,8 +1,10 @@
+import type { Ref } from "react";
 import { type Strings } from "../i18n";
 import { type PlanRowFilter } from "./editorRules";
 
 /** Search box and filter tabs above the plan table, with the filtered row count. */
 export function PlanFilterBar({
+  searchRef,
   searchTerm,
   filterMode,
   onSearchTermChange,
@@ -11,6 +13,7 @@ export function PlanFilterBar({
   totalCount,
   s,
 }: {
+  searchRef?: Ref<HTMLInputElement>;
   searchTerm: string;
   filterMode: PlanRowFilter;
   onSearchTermChange: (value: string) => void;
@@ -23,6 +26,8 @@ export function PlanFilterBar({
     <div className="table-filter-bar">
       <div className="table-search-box">
         <input
+          ref={searchRef}
+          aria-keyshortcuts="Control+F Meta+F"
           type="search"
           aria-label={s.t("filter.searchPlaceholder")}
           placeholder={s.t("filter.searchPlaceholder")}
@@ -35,7 +40,10 @@ export function PlanFilterBar({
           type="button"
           className={`filter-tab ${filterMode === "all" ? "filter-tab--active" : ""}`}
           aria-pressed={filterMode === "all"}
-          onClick={() => onFilterModeChange("all")}
+          onClick={() => {
+            onSearchTermChange("");
+            onFilterModeChange("all");
+          }}
         >
           {s.t("filter.all")}
         </button>
@@ -57,12 +65,15 @@ export function PlanFilterBar({
         </button>
       </div>
       {(searchTerm !== "" || filterMode !== "all") && (
-        <span className="table-filter-count">
-          {s.t("table.filterCount", {
-            filtered: filteredCount,
-            total: totalCount,
-          })}
-        </span>
+        <div role="status" className="table-filter-count">
+          <span>
+            {s.t("table.filterCount", {
+              filtered: filteredCount,
+              total: totalCount,
+            })}
+          </span>
+          <span>{s.t("review.table.scope")}</span>
+        </div>
       )}
     </div>
   );

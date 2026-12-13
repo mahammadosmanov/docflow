@@ -40,6 +40,7 @@ import {
   type AppPrefs,
   type AuthState,
   type Bootstrap,
+  type RecoveryPayload,
   type ThemePreference,
 } from "../types";
 import {
@@ -74,6 +75,75 @@ function getOperationIcon(id: string) {
   }
 }
 
+
+export function RecoveryCounts({ payload, s }: { payload: RecoveryPayload; s: Strings }) {
+  const { journals, printQueue } = payload;
+  return (
+    <div className="recovery-counts">
+      {journals.length > 0 && (
+        <span>{s.t("review.home.journals", {
+          count: journals.length,
+          unknown: journals.filter((entry) => entry.disposition === "outcome_unknown").length,
+        })}</span>
+      )}
+      {printQueue && (
+        <span>{s.t("review.home.print", {
+          count: printQueue.resumable,
+          unknown: printQueue.counts.uncertain ?? 0,
+        })}</span>
+      )}
+    </div>
+  );
+}
+
+export function useRecovery(bridge: Bridge) {
+  const request = useRef(0);
+  const [payload, setPayload] = useState<RecoveryPayload | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const refresh = useCallback(() => {
+    const id = ++request.current;
+    setPayload(null);
+    setUnavailable(false);
+    bridge.call("recovery/list").then(
+      (result) => {
+        if (id === request.current) setPayload(result);
+      },
+      () => {
+        if (id === request.current) setUnavailable(true);
+      },
+    );
+  }, [bridge]);
+  useEffect(() => {
+    refresh();
+    return () => {
+      request.current += 1;
+    };
+  }, [refresh]);
+  return { payload, unavailable, refresh };
+}
+
+function HomeRecovery({ bridge, s, onOpen }: { bridge: Bridge; s: Strings; onOpen: () => void }) {
+  const { payload, unavailable, refresh } = useRecovery(bridge);
+  if (unavailable) {
+    return (
+      <div className="home-recovery" role="alert">
+        <span>{s.t("review.home.unavailable")}</span>
+        <Button variant="secondary" icon={<RefreshCw />} onClick={refresh}>
+          {s.t("action.retry")}
+        </Button>
+      </div>
+    );
+  }
+  if (!payload || (!payload.journals.length && !payload.printQueue)) return null;
+  return (
+    <section className="home-recovery" aria-label={s.t("recovery.title")}>
+      <RecoveryCounts payload={payload} s={s} />
+      <Button variant="secondary" icon={<CircleAlert />} onClick={onOpen}>
+        {s.t("review.home.open")}
+      </Button>
+    </section>
+  );
+}
 
 export function HomeScreen({
   bridge,
@@ -216,6 +286,12 @@ export function HomeScreen({
             <span>v{bootstrap.version}</span>
           </div>
         </section>
+        <HomeRecovery
+          key={ownEmail}
+          bridge={bridge}
+          s={s}
+          onOpen={() => navigate({ name: "recovery" })}
+        />
         {primaryScan && promotePrimaryScan && (
           <button
             type="button"

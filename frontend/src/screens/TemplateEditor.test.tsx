@@ -35,6 +35,32 @@ const draft: TemplateDraft = {
 describe("TemplateEditor", () => {
   afterEach(cleanup);
 
+  it.each(["ctrlKey", "metaKey"])("%s+S saves once, never publishes and preserves failed edits", async (modifier) => {
+    let reject!: (reason: Error) => void;
+    const pending = new Promise<TemplateDraft>((_, fail) => { reject = fail; });
+    const call = vi.fn((method: string) => method === "templates/saveDraft" ? pending : Promise.resolve({ blocks: [] }));
+    render(<TemplateEditor bridge={{ call } as unknown as Bridge} s={s} draft={draft} onClose={vi.fn()} />);
+    const name = screen.getByDisplayValue(draft.title);
+    fireEvent.change(name, { target: { value: "Test edit" } });
+    const shortcut = { key: "s", [modifier]: true };
+    fireEvent.keyDown(name, { ...shortcut, repeat: true });
+    fireEvent.keyDown(name, { ...shortcut, shiftKey: true });
+    expect(call.mock.calls.flat()).not.toContain("templates/saveDraft");
+    expect(fireEvent.keyDown(name, shortcut)).toBe(false);
+    expect(screen.getByText("Saving draft…")).toBeInTheDocument();
+    fireEvent.keyDown(name, shortcut);
+    await act(async () => reject(new Error("error.templates.draftChanged")));
+    expect(name).toBeEnabled();
+    expect(name).toHaveValue("Test edit");
+    expect(screen.queryByText("Saving draft…")).not.toBeInTheDocument();
+    expect(screen.getByText(s.t("error.templates.draftChanged"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.keyDown(name, shortcut);
+    expect(call.mock.calls.filter(([method]) => !["templates/blocks", "templates/cells"].includes(method))).toEqual([
+      ["templates/saveDraft", expect.objectContaining({ title: "Test edit" })],
+    ]);
+  });
+
   it("keeps the document edit open during an in-flight write", async () => {
     let finish!: (value: TemplateDraft) => void;
     const pending = new Promise<TemplateDraft>((resolve) => { finish = resolve; });

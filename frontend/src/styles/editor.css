@@ -116,9 +116,23 @@
   color: var(--inverse-text);
 }
 .table-filter-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   font-size: 12px;
+  color: var(--text);
+}
+.review-shortcuts {
+  margin-bottom: 8px;
   color: var(--muted);
-  white-space: nowrap;
+}
+.editor-table tbody tr:focus-visible,
+.editor-table tbody tr:has(.selection-column input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+.editor-table tbody tr {
+  scroll-margin-block-start: 48px;
 }
 .empty-filter-cell {
   text-align: center;

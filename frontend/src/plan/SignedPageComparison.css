@@ -1,0 +1,39 @@
+.signed-page-comparison-heading > .signed-page-comparison-selector,
+.scan-comparison-tools,
+.scan-comparison-load {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.signed-page-comparison-selector select {
+  min-width: 0;
+}
+.modal:has(.scan-comparison-tools) {
+  width: min(92vw, 1080px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.scan-comparison-tools [aria-pressed="true"] {
+  outline: 1px solid currentColor;
+  font-weight: 700;
+}
+.scan-comparison-viewport {
+  height: 62dvh;
+  overflow: auto;
+  overflow-anchor: none;
+  background: var(--surface-2);
+}
+.scan-comparison-viewport:focus-visible {
+  outline: var(--focus-ring);
+}
+.scan-comparison-viewport img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+.scan-comparison-viewport .signed-page-preview-empty {
+  height: 100%;
+}

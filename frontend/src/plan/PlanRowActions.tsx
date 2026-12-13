@@ -18,7 +18,7 @@ export function PlanRowActions({
   groupCount: number;
   reorderable: boolean;
   duplicateEnabled: boolean;
-  onMove: (index: number, direction: -1 | 1) => void;
+  onMove?: (index: number, direction: -1 | 1) => void;
   onDuplicate: (index: number) => void;
   onRemove: (index: number) => void;
   s: Strings;
@@ -31,8 +31,8 @@ export function PlanRowActions({
             type="button"
             aria-label={s.t("action.moveUp")}
             title={s.t("action.moveUp")}
-            disabled={rowIndex === 0}
-            onClick={() => onMove(rowIndex, -1)}
+            disabled={!onMove || rowIndex === 0}
+            onClick={() => onMove?.(rowIndex, -1)}
           >
             <ArrowUp />
           </button>
@@ -40,8 +40,8 @@ export function PlanRowActions({
             type="button"
             aria-label={s.t("action.moveDown")}
             title={s.t("action.moveDown")}
-            disabled={rowIndex === rowCount - 1}
-            onClick={() => onMove(rowIndex, 1)}
+            disabled={!onMove || rowIndex === rowCount - 1}
+            onClick={() => onMove?.(rowIndex, 1)}
           >
             <ArrowDown />
           </button>
