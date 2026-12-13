@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import {
   CircleAlert,
   Eye,
@@ -74,15 +75,12 @@ export function PlanWarnings({
           </div>
         )}
       </div>
-      <div className="warning-review-list" role="list">
-        {visible.map((warning, index) => {
+      <ul className="warning-review-list">
+        {keyed(visible, (warning) => [warning.key, warning.subject]).map(({ item: warning, key }) => {
           const code = canonicalRfiInText(warning.subject);
           const canFocus = Boolean(code && focusable.has(code) && onFocusCode);
           return (
-            <div
-              key={`${warning.key}-${warning.subject}-${index}`}
-              role="listitem"
-            >
+            <li key={key}>
               <div>
                 {warning.subject && <strong>{warning.subject}</strong>}
                 <span>{s.t(warning.key)}</span>
@@ -93,11 +91,11 @@ export function PlanWarnings({
                   {s.t("plan.warnings.focus")}
                 </button>
               )}
-            </div>
+            </li>
           );
         })}
-        {visible.length === 0 && <p>{s.t("plan.warnings.none")}</p>}
-      </div>
+      </ul>
+      {visible.length === 0 && <p>{s.t("plan.warnings.none")}</p>}
       {warnings.length >= 5 && (
         <small>
           {s.t("plan.warnings.showing", {

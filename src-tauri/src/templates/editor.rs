@@ -38,6 +38,7 @@ pub struct EditableTemplate {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateDraft {
+    pub revision: u32,
     pub template_id: String,
     pub version_id: String,
     pub version: u32,
@@ -55,7 +56,24 @@ pub struct TemplateDraft {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DraftIdentity {
+    pub version_id: String,
+    pub revision: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArchiveTemplate {
+    pub template_id: String,
+    pub version_id: String,
+    pub revision: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RestoreVersion {
+    pub draft_version_id: String,
+    pub revision: u32,
     pub code: String,
     pub version_id: String,
 }
@@ -95,6 +113,7 @@ pub struct NewTemplate {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveDraft {
+    pub revision: u32,
     pub version_id: String,
     /// The new code; renaming keeps the template's history and versions.
     pub code: String,
@@ -136,6 +155,7 @@ pub struct NewField {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EditText {
+    pub revision: u32,
     pub version_id: String,
     pub part: String,
     pub index: usize,
@@ -166,6 +186,7 @@ struct TemplateRow {
 
 #[derive(Debug, Deserialize)]
 struct VersionStub {
+    revision: Option<u32>,
     id: String,
     version: u32,
     status: String,
@@ -173,6 +194,7 @@ struct VersionStub {
 
 #[derive(Debug, Deserialize)]
 struct VersionRow {
+    revision: Option<u32>,
     id: String,
     template_id: String,
     version: u32,
@@ -181,6 +203,22 @@ struct VersionRow {
     file_size: u64,
     storage_path: String,
     field_map: Value,
+}
+
+#[derive(Deserialize)]
+struct DraftSnapshot {
+    template: TemplateRow,
+    version: VersionRow,
+}
+
+fn conflict() -> BackendError {
+    BackendError::validation("error.templates.draftChanged")
+}
+
+fn revision(value: Option<u32>) -> Result<u32, BackendError> {
+    value
+        .filter(|n| *n > 0 && *n <= i32::MAX as u32)
+        .ok_or_else(|| BackendError::validation("error.templates.migrationRequired"))
 }
 
 fn invalid(detail: impl std::fmt::Display) -> BackendError {
@@ -383,7 +421,7 @@ impl TemplateStore {
             "GET",
             &format!(
                 "doc_templates?select=id,code,title,discipline,category,file_kind,current_version,\
-                 doc_template_versions(id,version,status)&{filter}&limit=1"
+                 doc_template_versions(id,version,status,revision)&{filter}&limit=1"
             ),
             None,
             now,
@@ -400,6 +438,48 @@ impl TemplateStore {
             None,
             now,
         )?)
+    }
+
+    fn checked_draft(&self, id: &str, expected: u32, now: i64) -> Result<VersionRow, BackendError> {
+        let row = self.version_row(id, now)?;
+        if row.status != "draft" {
+            return Err(BackendError::validation("error.templates.notDraft"));
+        }
+        if row.id != id || revision(row.revision)? != expected {
+            return Err(conflict());
+        }
+        Ok(row)
+    }
+
+    // The server repeats the compare under lock. Never reconstruct the result
+    // with a second metadata read: that could belong to a later revision.
+    fn commit_draft(
+        &self,
+        draft: &VersionRow,
+        map: Value,
+        metadata: Option<Value>,
+        file: Option<Value>,
+        now: i64,
+    ) -> Result<TemplateDraft, BackendError> {
+        let expected = revision(draft.revision)?;
+        let response = self.remote.rest(
+            "POST",
+            "rpc/save_template_draft",
+            Some(json!({
+                "p_version_id": draft.id, "p_revision": expected, "p_field_map": map,
+                "p_metadata": metadata, "p_file": file,
+            })),
+            now,
+        )?;
+        let snapshot: DraftSnapshot = serde_json::from_value(response)
+            .map_err(|_| BackendError::validation("error.templates.editFailed"))?;
+        if snapshot.version.id != draft.id
+            || snapshot.template.id != draft.template_id
+            || revision(snapshot.version.revision)? != expected + 1
+        {
+            return Err(conflict());
+        }
+        self.draft_of(&snapshot.template, snapshot.version, now)
     }
 
     /// The draft's file, checked against its recorded checksum and size.
@@ -499,10 +579,7 @@ impl TemplateStore {
     /// Turns selected text into a field, or changes it, inside the draft's
     /// file. The edited file is uploaded as the draft's new file.
     pub fn edit_text(&self, request: &EditText, now: i64) -> Result<TemplateDraft, BackendError> {
-        let version = self.version_row(&request.version_id, now)?;
-        if version.status != "draft" {
-            return Err(BackendError::validation("error.templates.notDraft"));
-        }
+        let version = self.checked_draft(&request.version_id, request.revision, now)?;
         let template =
             self.template_row(&format!("id=eq.{}", uuid_ok(&version.template_id)?), now)?;
         ensure_replacement_resolved(&version.field_map)?;
@@ -562,21 +639,15 @@ impl TemplateStore {
             &edited,
             now,
         )?;
-        let updated = single::<VersionRow>(self.remote.rest(
-            "PATCH",
-            &format!(
-                "doc_template_versions?id=eq.{}&status=eq.draft&file_sha256=eq.{}",
-                version.id, version.file_sha256
-            ),
+        self.commit_draft(
+            &version,
+            field_map.to_value(),
+            None,
             Some(json!({
-                "file_sha256": sha,
-                "file_size": edited.len(),
-                "storage_path": path,
-                "field_map": field_map.to_value(),
+                "file_sha256": sha, "file_size": edited.len(), "storage_path": path,
             })),
             now,
-        )?)?;
-        self.draft_of(&template, updated, now)
+        )
     }
 
     fn draft_of(
@@ -589,7 +660,11 @@ impl TemplateStore {
         let bytes = self.version_bytes(&version, now)?;
         let (found, defaults) = scan(template.file_kind, &bytes).map_err(invalid)?;
         field_map.merge_placeholders(&found, &defaults);
+        if version.status != "draft" || version.template_id != template.id {
+            return Err(conflict());
+        }
         Ok(TemplateDraft {
+            revision: revision(version.revision)?,
             template_id: template.id.clone(),
             version_id: version.id,
             version: version.version,
@@ -616,10 +691,11 @@ impl TemplateStore {
             .max_by_key(|version| version.version)
             .ok_or_else(|| BackendError::validation("error.templates.notFound"))?;
         if latest.status == "draft" {
-            let version = self.version_row(&latest.id, now)?;
+            let version = self.checked_draft(&latest.id, revision(latest.revision)?, now)?;
             return self.draft_of(&template, version, now);
         }
         let published = self.version_row(&latest.id, now)?;
+        revision(published.revision)?;
         FieldMap::parse(&published.field_map).map_err(invalid)?;
         ensure_replacement_resolved(&published.field_map)?;
         let created = single::<VersionRow>(self.remote.rest(
@@ -664,37 +740,39 @@ impl TemplateStore {
         check_identity(Some(&request.code), &request.title, &request.discipline)?;
         let category = normalize_category(&request.category)?;
         let kind = file_kind_of(file_name, bytes)?;
-        let template = single::<TemplateRow>(self.remote.rest(
-            "POST",
-            "doc_templates",
-            Some(json!({
-                "code": request.code,
-                "title": request.title.trim(),
-                "discipline": request.discipline,
-                "category": category,
-                "file_kind": kind,
-            })),
-            now,
-        )?)?;
-        let (sha, path) = self.upload_file(&template.id, 1, kind, bytes, now)?;
         let mut field_map = FieldMap::default();
         let (found, defaults) = scan(kind, bytes).map_err(invalid)?;
         field_map.merge_placeholders(&found, &defaults);
-        let version = single::<VersionRow>(self.remote.rest(
+        field_map.validate().map_err(invalid)?;
+        // Probe the migration before staging a new immutable object.
+        self.remote.rest(
+            "GET",
+            "doc_template_versions?select=revision&limit=1",
+            None,
+            now,
+        )?;
+        let id = uuid::Uuid::new_v4().to_string();
+        let (sha, path) = self.upload_file(&id, 1, kind, bytes, now)?;
+        let response = self.remote.rest(
             "POST",
-            "doc_template_versions",
+            "rpc/create_template_draft",
             Some(json!({
-                "template_id": template.id,
-                "version": 1,
-                "status": "draft",
-                "file_sha256": sha,
-                "file_size": bytes.len(),
-                "storage_path": path,
-                "field_map": field_map.to_value(),
+                "p_template_id": id, "p_field_map": field_map.to_value(),
+                "p_metadata": {"code": request.code, "title": request.title.trim(),
+                    "discipline": request.discipline, "category": category, "file_kind": kind},
+                "p_file": {"file_sha256": sha, "file_size": bytes.len(), "storage_path": path},
             })),
             now,
-        )?)?;
-        self.draft_of(&template, version, now)
+        )?;
+        let snapshot: DraftSnapshot = serde_json::from_value(response)
+            .map_err(|_| BackendError::validation("error.templates.editFailed"))?;
+        if snapshot.template.id != id
+            || snapshot.version.version != 1
+            || revision(snapshot.version.revision)? != 1
+        {
+            return Err(conflict());
+        }
+        self.draft_of(&snapshot.template, snapshot.version, now)
     }
 
     /// Puts a new file into a draft. Field settings are kept; new
@@ -702,14 +780,12 @@ impl TemplateStore {
     pub fn replace_file(
         &self,
         version_id: &str,
+        revision: u32,
         file_name: &str,
         bytes: &[u8],
         now: i64,
     ) -> Result<TemplateDraft, BackendError> {
-        let version = self.version_row(version_id, now)?;
-        if version.status != "draft" {
-            return Err(BackendError::validation("error.templates.notDraft"));
-        }
+        let version = self.checked_draft(version_id, revision, now)?;
         let template =
             self.template_row(&format!("id=eq.{}", uuid_ok(&version.template_id)?), now)?;
         if file_kind_of(file_name, bytes)? != template.file_kind {
@@ -747,21 +823,15 @@ impl TemplateStore {
             bytes,
             now,
         )?;
-        let updated = single::<VersionRow>(self.remote.rest(
-            "PATCH",
-            &format!(
-                "doc_template_versions?id=eq.{}&status=eq.draft&file_sha256=eq.{}",
-                version.id, version.file_sha256
-            ),
+        self.commit_draft(
+            &version,
+            stored,
+            None,
             Some(json!({
-                "file_sha256": sha,
-                "file_size": bytes.len(),
-                "storage_path": path,
-                "field_map": stored,
+                "file_sha256": sha, "file_size": bytes.len(), "storage_path": path,
             })),
             now,
-        )?)?;
-        self.draft_of(&template, updated, now)
+        )
     }
 
     /// Every version of the template, newest first.
@@ -793,15 +863,15 @@ impl TemplateStore {
         Ok(list)
     }
 
-    /// Makes an earlier version the draft again: its file and field map go
-    /// into a new draft after the latest version, or replace the open draft.
-    /// Earlier versions are never changed.
+    /// Restore into the exact draft opened by the editor. If another editor
+    /// published it meanwhile, never create a new draft on their behalf.
     pub fn restore_version(
         &self,
-        code: &str,
-        version_id: &str,
+        request: &RestoreVersion,
         now: i64,
     ) -> Result<TemplateDraft, BackendError> {
+        let code = &request.code;
+        let version_id = &request.version_id;
         check_identity(Some(code), "x", "GEN")?;
         let template = self.template_row(&format!("code=eq.{code}"), now)?;
         let old = self.version_row(version_id, now)?;
@@ -815,50 +885,31 @@ impl TemplateStore {
             .ok_or_else(|| BackendError::validation("error.templates.notFound"))?;
         FieldMap::parse(&old.field_map).map_err(invalid)?;
         ensure_replacement_resolved(&old.field_map)?;
-        let mut copied = json!({
-            "file_sha256": old.file_sha256,
-            "file_size": old.file_size,
-            "storage_path": old.storage_path,
-            "field_map": old.field_map,
-        });
-        let row = if latest.status == "draft" {
-            let draft = self.version_row(&latest.id, now)?;
-            FieldMap::parse(&draft.field_map).map_err(invalid)?;
-            if draft.field_map.get(REPLACEMENT_CHECKS).is_some() {
-                copied["field_map"][REPLACEMENT_CHECKS] = json!([]);
-            }
-            single::<VersionRow>(self.remote.rest(
-                "PATCH",
-                &format!(
-                    "doc_template_versions?id=eq.{}&status=eq.draft&file_sha256=eq.{}",
-                    latest.id, draft.file_sha256
-                ),
-                Some(copied),
-                now,
-            )?)?
-        } else {
-            let mut body = copied;
-            body["template_id"] = json!(template.id);
-            body["version"] = json!(latest.version + 1);
-            body["status"] = json!("draft");
-            single::<VersionRow>(self.remote.rest(
-                "POST",
-                "doc_template_versions",
-                Some(body),
-                now,
-            )?)?
-        };
-        self.draft_of(&template, row, now)
+        if latest.id != request.draft_version_id || revision(latest.revision)? != request.revision {
+            return Err(conflict());
+        }
+        if latest.status != "draft" {
+            return Err(conflict());
+        }
+        let draft = self.checked_draft(&latest.id, request.revision, now)?;
+        if draft.template_id != template.id {
+            return Err(conflict());
+        }
+        FieldMap::parse(&draft.field_map).map_err(invalid)?;
+        let mut map = old.field_map;
+        if draft.field_map.get(REPLACEMENT_CHECKS).is_some() {
+            map[REPLACEMENT_CHECKS] = json!([]);
+        }
+        self.commit_draft(&draft, map, None, Some(json!({
+            "file_sha256": old.file_sha256, "file_size": old.file_size, "storage_path": old.storage_path,
+        })), now)
     }
 
     pub fn save_draft(&self, request: &SaveDraft, now: i64) -> Result<TemplateDraft, BackendError> {
         check_identity(Some(&request.code), &request.title, &request.discipline)?;
         let category = normalize_category(&request.category)?;
         let field_map = FieldMap::parse(&request.field_map).map_err(invalid)?;
-        let version = self.version_row(&request.version_id, now)?;
-        if version.status != "draft" {
-            return Err(BackendError::validation("error.templates.notDraft"));
-        }
+        let version = self.checked_draft(&request.version_id, request.revision, now)?;
         let existing = FieldMap::parse(&version.field_map).map_err(invalid)?;
         if request
             .file_sha256
@@ -883,39 +934,36 @@ impl TemplateStore {
         if version.field_map.get(REPLACEMENT_CHECKS).is_some() {
             stored[REPLACEMENT_CHECKS] = json!(pending);
         }
-        self.remote.rest(
-            "PATCH",
-            &format!("doc_templates?id=eq.{}", uuid_ok(&version.template_id)?),
+        self.commit_draft(
+            &version,
+            stored,
             Some(json!({
-                "code": request.code,
-                "title": request.title.trim(),
-                "discipline": request.discipline,
-                "category": category,
+                "code": request.code, "title": request.title.trim(),
+                "discipline": request.discipline, "category": category,
             })),
+            None,
             now,
-        )?;
-        let updated = single::<VersionRow>(self.remote.rest(
-            "PATCH",
-            &format!(
-                "doc_template_versions?id=eq.{}&status=eq.draft&file_sha256=eq.{}",
-                version.id, version.file_sha256
-            ),
-            Some(json!({"field_map": stored})),
-            now,
-        )?)?;
-        let template = self.template_row(&format!("id=eq.{}", version.template_id), now)?;
-        self.draft_of(&template, updated, now)
+        )
     }
 
     /// Removes a template from every user's library. Rows and files are kept
     /// (archived, not destroyed), so generated documents stay traceable.
-    pub fn archive(&self, code: &str, now: i64) -> Result<super::TemplateStatus, BackendError> {
-        check_identity(Some(code), "x", "GEN")?;
-        let template = self.template_row(&format!("code=eq.{code}"), now)?;
+    pub fn archive(
+        &self,
+        request: &ArchiveTemplate,
+        now: i64,
+    ) -> Result<super::TemplateStatus, BackendError> {
+        if !(1..=i32::MAX as u32).contains(&request.revision) {
+            return Err(BackendError::invalid_params());
+        }
         self.remote.rest(
-            "PATCH",
-            &format!("doc_templates?id=eq.{}", uuid_ok(&template.id)?),
-            Some(json!({"archived": true})),
+            "POST",
+            "rpc/archive_template",
+            Some(json!({
+                "p_template_id": uuid_ok(&request.template_id)?,
+                "p_version_id": uuid_ok(&request.version_id)?,
+                "p_revision": request.revision,
+            })),
             now,
         )?;
         Ok(self.sync(now))
@@ -925,12 +973,10 @@ impl TemplateStore {
     pub fn publish(
         &self,
         version_id: &str,
+        revision: u32,
         now: i64,
     ) -> Result<super::TemplateStatus, BackendError> {
-        let version = self.version_row(version_id, now)?;
-        if version.status != "draft" {
-            return Err(BackendError::validation("error.templates.notDraft"));
-        }
+        let version = self.checked_draft(version_id, revision, now)?;
         let field_map = FieldMap::parse(&version.field_map).map_err(invalid)?;
         ensure_replacement_resolved(&version.field_map)?;
         // Last check before everyone gets the version.
@@ -938,7 +984,7 @@ impl TemplateStore {
         self.remote.rest(
             "POST",
             "rpc/publish_template_version",
-            Some(json!({"p_version_id": version.id})),
+            Some(json!({"p_version_id": version.id, "p_revision": revision})),
             now,
         )?;
         Ok(self.sync(now))

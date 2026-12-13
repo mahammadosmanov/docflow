@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import { Button } from "../components/ui";
 import { Notice } from "../components/feedback";
 import type { Strings } from "../i18n";
@@ -24,8 +25,8 @@ export function RfiPrintResults({
     <div className="rfi-print-results">
       <p>{s.t("print.rfi.found", { count: candidates.length })}</p>
       {truncated && <Notice kind="warning">{s.t("print.rfi.truncated")}</Notice>}
-      {resolutions.map((resolution, index) => (
-        <div className="rfi-print-resolution" key={`${resolution.requested}-${index}`}>
+      {keyed(resolutions, (resolution) => [resolution.requested]).map(({ item: resolution, key }) => (
+        <div className="rfi-print-resolution" key={key}>
           <strong>{resolution.requested}</strong>
           {resolution.ambiguous && (
             <p role="status">

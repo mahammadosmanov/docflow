@@ -41,7 +41,9 @@
 .adjustable-data-region__handle {
   width: 34px;
   height: 14px;
-  margin-left: 3px;
+  color: inherit;
+  overflow: visible;
+  margin: 0 0 0 3px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   cursor: ns-resize;
@@ -72,6 +74,9 @@
 }
 
 .adjustable-column-handle {
+  margin: 0;
+  border: 0;
+  overflow: visible;
   position: absolute;
   top: 0;
   right: 0;

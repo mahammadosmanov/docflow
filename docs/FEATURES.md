@@ -129,9 +129,8 @@
 - Optional per-user Windows startup.
 - Bounded multi-core Rust analysis for Fast RFI Scan, combined signed-page OCR,
   RFI file-name/content grouping,
-  recursive signed-input and archive discovery, PDF orientation discovery and
-  page analysis and RFI System discovery/signature detection; state-changing
-  effects remain ordered and journaled.
+  recursive signed-input and archive discovery, and PDF orientation discovery
+  and page analysis. State-changing effects remain ordered and journaled.
 - Every registered operation reports localized preparation, discovery, analysis,
   planning, waiting, or ready stages with bounded item counters and the current
   file where available.
@@ -196,9 +195,8 @@ Stage signed first pages now reads each page's RFI number with the same fast
 cover read used by Fast RFI Scan and falls back to the full-page read whenever
 the cover is not confirmed, so uncertain pages are handled exactly as before.
 Fast RFI Scan, Group Files, and Stage signed first pages remember successful
-page reads for unchanged files (including after restart), so a repeated or
-queue-prepared Preview reads only new or changed files. Combined multi-page
-scans and separate single-page PDFs are both handled page by page.
+page reads for unchanged files (including after restart). A repeated Preview
+can reuse these reads for both combined scans and separate single-page PDFs.
 
 ## Intentional limits
 

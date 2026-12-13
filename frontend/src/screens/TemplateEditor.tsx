@@ -1,5 +1,6 @@
+import { keyed } from "../lib/keyed";
 import { Copy, FileUp, History, Plus, Save, Send, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { type Ref, useImperativeHandle, useState } from "react";
 import { Button, Header } from "../components/ui";
 import { Notice } from "../components/feedback";
 import { type Strings } from "../i18n";
@@ -66,16 +67,20 @@ const lines = (text: string) =>
     .map((line) => line.trim())
     .filter(Boolean);
 
+export type LeaveGuard = (go: () => void) => void;
+
 /** Edits one template draft. Only Rust writes it; publishing shares it with everyone. */
 export function TemplateEditor({
   bridge,
   s,
   draft: initial,
+  leaveGuard,
   onClose,
 }: {
   bridge: Bridge;
   s: Strings;
   draft: TemplateDraft;
+  leaveGuard?: Ref<LeaveGuard>;
   onClose: (status: TemplateStatus | null) => void;
 }) {
   const [draft, setDraft] = useState(initial);
@@ -97,9 +102,21 @@ export function TemplateEditor({
   const [resolutions, setResolutions] = useState<TemplateReplacementResolution[]>([]);
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const dirty = code !== draft.code || title !== draft.title || category !== draft.category ||
+    discipline !== draft.discipline || resolutions.length > 0 || map !== draft.fieldMap ||
+    map.fields.some((field) => optionText[field.key] !== field.options.join("\n"));
+
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+  const requestLeave: LeaveGuard = (go) => {
+    if (busy || pendingLeave || versionsOpen || confirmDelete) return;
+    if (dirty) setPendingLeave(() => go);
+    else go();
+  };
+  useImperativeHandle(leaveGuard, () => requestLeave);
 
   const load = (next: TemplateDraft) => {
     setDraft(next);
+    setPresetIndex(0);
     setResolutions([]);
     setCode(next.code);
     setTitle(next.title);
@@ -127,7 +144,7 @@ export function TemplateEditor({
     })),
   });
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError("");
     setSaved(false);
@@ -143,6 +160,7 @@ export function TemplateEditor({
   const save = async () => {
     const next = await bridge.call("templates/saveDraft", {
       versionId: draft.versionId,
+      revision: draft.revision,
       code: code.trim(),
       title: title.trim(),
       discipline: discipline.trim().toUpperCase(),
@@ -153,6 +171,7 @@ export function TemplateEditor({
     });
     load(next);
     setSaved(true);
+    return next;
   };
 
   const updateField = (index: number, patch: Partial<TemplateFieldMap["fields"][number]>) =>
@@ -208,7 +227,9 @@ export function TemplateEditor({
     });
   const restoreVersion = (versionId: string) =>
     void run(async () => {
-      const next = await bridge.call("templates/restoreVersion", { code: draft.code, versionId });
+      const next = await bridge.call("templates/restoreVersion", {
+        code: draft.code, versionId, draftVersionId: draft.versionId, revision: draft.revision,
+      });
       load(next);
       setVersionsOpen(false);
     });
@@ -234,10 +255,11 @@ export function TemplateEditor({
     <div className="screen">
       <Header
         title={s.t("templates.editor.title", { code: draft.code })}
-        onBack={() => onClose(null)}
+        onBack={() => requestLeave(() => onClose(null))}
         backLabel={s.t("action.back")}
       />
-      <main className="pane template-editor">
+      <main className="pane template-editor" aria-busy={busy}>
+        <fieldset className="template-controls" disabled={busy}>
         <div className="page-heading compact-heading">
           <div>
             <h1>{code || draft.code}</h1>
@@ -299,11 +321,12 @@ export function TemplateEditor({
             <Button
               variant="secondary"
               icon={<FileUp />}
-              disabled={busy || checks.some((check) => check.status !== "found")}
+              disabled={busy || dirty || checks.some((check) => check.status !== "found")}
               onClick={() =>
                 void run(async () => {
                   const next = await bridge.call("templates/replaceFile", {
                     versionId: draft.versionId,
+                    revision: draft.revision,
                   });
                   if (next) load(next);
                 })
@@ -311,7 +334,7 @@ export function TemplateEditor({
             >
               {s.t("templates.editor.replaceFile")}
             </Button>
-            <Button variant="secondary" icon={<History />} disabled={busy} onClick={openVersions}>
+            <Button variant="secondary" icon={<History />} disabled={busy || dirty} onClick={openVersions}>
               {s.t("templates.versions.open")}
             </Button>
             <Button variant="secondary" icon={<Save />} disabled={busy} onClick={() => void run(save)}>
@@ -322,8 +345,8 @@ export function TemplateEditor({
               disabled={busy || unresolved.length > 0}
               onClick={() =>
                 void run(async () => {
-                  await save();
-                  onClose(await bridge.call("templates/publish", { versionId: draft.versionId }));
+                  const next = await save();
+                  onClose(await bridge.call("templates/publish", { versionId: next.versionId, revision: next.revision }));
                 })
               }
             >
@@ -341,7 +364,8 @@ export function TemplateEditor({
           {unresolved.length > 0 && (
             <Notice kind="info">{s.t("templates.check.blocked")}</Notice>
           )}
-          {saved && <Notice kind="info">{s.t("templates.editor.saved")}</Notice>}
+          {dirty && <Notice kind="info">{s.t("templates.editor.unsaved")}</Notice>}
+          {saved && !dirty && <Notice kind="info">{s.t("templates.editor.saved")}</Notice>}
           {error && <Notice kind="error">{error}</Notice>}
         </section>
 
@@ -393,6 +417,7 @@ export function TemplateEditor({
           draft={draft}
           fields={map.fields}
           beforeEdit={save}
+          onWriting={setBusy}
           onEdited={(next) => {
             load(next);
             setSaved(true);
@@ -571,9 +596,9 @@ export function TemplateEditor({
           <h2>{s.t("templates.editor.presets")}</h2>
           <p className="muted">{s.t("templates.editor.presets.help")}</p>
           <div className="category-filter-chips">
-            {map.presets.map((item, index) => (
+            {keyed(map.presets, (item) => [item.name]).map(({ item, key }, index) => (
               <button
-                key={`${index}-${item.name}`}
+                key={key}
                 type="button"
                 className={`category-chip ${index === presetIndex ? "active" : ""}`}
                 aria-pressed={index === presetIndex}
@@ -664,7 +689,19 @@ export function TemplateEditor({
             </div>
           )}
         </section>
+        </fieldset>
       </main>
+      {pendingLeave && (
+        <Modal title={s.t("templates.editor.unsaved")} closeLabel={s.t("action.cancel")} onClose={() => setPendingLeave(null)}>
+          <div className="template-editor-actions">
+            <Button variant="secondary" onClick={() => setPendingLeave(null)}>{s.t("action.cancel")}</Button>
+            <Button variant="danger" onClick={() => {
+              setPendingLeave(null);
+              pendingLeave();
+            }}>{s.t("templates.editor.discard")}</Button>
+          </div>
+        </Modal>
+      )}
       {versionsOpen && versions && (
         <Modal
           title={s.t("templates.versions.title", { code: draft.code })}
@@ -715,7 +752,8 @@ export function TemplateEditor({
                 onClick={() =>
                   void run(async () => {
                     setConfirmDelete(false);
-                    onClose(await bridge.call("templates/archive", { code: draft.code }));
+                    const { templateId, versionId, revision } = draft;
+                    onClose(await bridge.call("templates/archive", { templateId, versionId, revision }));
                   })
                 }
               >

@@ -148,35 +148,12 @@ must reject drift, formulas/merged/protected unsafe targets, unknown layouts,
 unsupported package structures, locks it cannot safely handle, or any unapproved
 OOXML delta. Backups never overwrite and are retained for operator recovery.
 
-### Completion evidence
+### Follow Up status projection
 
-- The exact case-insensitive filename wrapper is
-  `RFI No. AZE-SUN-INT-QMS-RFI-<CIV|MEC|ELE|PRC>-<FOUR DIGITS>.pdf`;
-  the embedded canonical RFI remains exact uppercase ASCII.
-- `rfi.complete_status_sync` searches every subfolder below the selected RFI
-  System root without reading PDF contents or following symlinks. The source
-  tree is read-only; duplicate exact PDFs are displayed but still represent one
-  RFI completion decision.
-- An exact PDF means the matching RFI is complete. Preview may propose
-  `Completed` only for existing literal blank or `Ongoing` `Inspection Status`
-  cells. Repeated physical rows for the same RFI are updated together.
-- `Completed` is already synchronized. `Cancelled`, `Rejected`, formulas,
-  merged/missing cells, unknown values, malformed PDF names, and missing exact
-  RFI Log rows remain manual review and authorize no cell change.
-- This operation changes only RFI Log status cells. Follow Up, REMARKS, signed
-  sheets, and Worley state are outside its authority.
-
-RFI System Worley analysis accepts only the exact case-insensitive filename
-`RFI No. <canonical RFI>.pdf` inside the matching canonical RFI folder. It never
-falls back to another PDF. On page one, only handwriting or a signature inside
-the inner name/signature area of the bottom-right `OTHERS` cell is evidence.
-Printed table borders are removed from the measurement; contractor/subcontractor
-signatures, dates, general notes, and every other page region are ignored.
-Missing, unreadable, empty, or weak evidence is unsigned. It cannot promote a
-status to `Signed`; an unsigned result may set a safe existing control status to
-`Not Signed` but never downgrades a status already `Signed`. Changing this
-detector requires a new scan-index algorithm profile so no earlier classification
-survives the change.
+Fast RFI Scan can check RFI Log status read-only. Neither a PDF filename nor a
+signature detected in a scan authorizes a Log status change. ADR 0060 retired
+the completion, publish-status and Worley signature operations. Follow Up still
+projects existing Log values; signed-page staging creates review copies only.
 
 A shared Follow Up status cell changes only when all RFIs represented by that
 cell satisfy the required state. `Ongoing` corresponds to `In Progress` where the
@@ -368,18 +345,8 @@ embedded files remain unchanged.
 
 Incoming request prose is inconsistent. Offline/model extraction proposes data;
 the operator checks and edits the full preview before any number is assigned.
-RFI numbering comes from the current workbook, never from the email. Reply draft
-creation uses exactly one currently selected Outlook message, Reply All, escaped
-bounded content, and display-only behavior. Sending remains manual. Attached
-files and unusual requests also remain operator-reviewed: mail parsing may
-suggest an ITP, item, area, or requested count, but it never certifies document
-correctness or makes a lifecycle transition by itself.
-
-Selected-mail archival is a separate operation. Preview records the exact
-MailItem identity, a bounded content fingerprint, and a Windows-safe filename.
-Apply requires that same message to remain the sole Outlook selection, exports
-Outlook's native Unicode MSG representation to private temporary storage, and
-creates a no-clobber staging copy. No message is sent, moved, deleted, marked,
-or otherwise changed. The existing RFI grouping operation may later copy that
-MSG to every exact RFI it contains; grouping's per-RFI mail-evidence gate still
-applies.
+RFI numbering comes from the current workbook, never from the email. Mail
+parsing may suggest an ITP, item, area, or requested count, but it never
+certifies document correctness or makes a lifecycle transition by itself.
+Group Files reads saved MSG/EML files. It does not export a selected message
+from Outlook, prepare a reply, or send mail.

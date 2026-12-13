@@ -50,11 +50,21 @@ export class MockBridge implements Bridge {
     fastScanPlan: null,
   };
 
+  private revision = 1;
+
+  private advanceDraft(params: Record<string, unknown>) {
+    if (params.revision !== this.revision || (params.draftVersionId ?? params.versionId) !== "demo-version") {
+      throw new Error("error.templates.draftChanged");
+    }
+    this.revision++;
+  }
+
   private templateDraft(params: Record<string, unknown>): TemplateDraft {
     const saved = (params.fieldMap ?? null) as TemplateDraft["fieldMap"] | null;
     return {
       templateId: "demo-template",
       versionId: "demo-version",
+      revision: this.revision,
       version: 2,
       code: "RFI-COVER-ELE",
       title: "RFI Cover (ELE)",
@@ -477,7 +487,8 @@ export class MockBridge implements Bridge {
           ],
         };
         break;
-      case "templates/restoreVersion":
+      case "templates/openDraft":
+      case "templates/create":
         result = this.templateDraft(params);
         break;
       case "templates/suggestFromCopies":
@@ -494,14 +505,18 @@ export class MockBridge implements Bridge {
         };
         break;
       case "templates/editText":
-      case "templates/openDraft":
-      case "templates/create":
+      case "templates/restoreVersion":
       case "templates/replaceFile":
       case "templates/saveDraft":
+        this.advanceDraft(params);
         result = this.templateDraft(params);
         break;
       case "templates/archive":
       case "templates/publish":
+        if (method === "templates/archive" && params.templateId !== "demo-template") {
+          throw new Error("error.templates.draftChanged");
+        }
+        this.advanceDraft(params);
         result = await this.call("templates/sync");
         break;
       default:

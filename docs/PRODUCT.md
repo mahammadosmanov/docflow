@@ -6,7 +6,7 @@ DocFlow is a desktop document-automation application for repetitive, high-risk
 RFI, PDF, Excel, and printing workflows. It is designed for operators who need
 speed without allowing silent document loss or misclassification.
 
-Current product version: **2.2.0**. `VERSION` is authoritative.
+Current product version: **2.3.0**. `VERSION` is authoritative.
 
 ## Problem
 
@@ -78,6 +78,8 @@ workbook behavior, print batches kept in order, and every change recoverable.
 | Batch Print | Keep mixed-file jobs in an approved order without false failure on normal fast spool release; optionally find exact First Page `.docx` and Sketch `.pdf` documents in the selected RFI System by canonical code, discipline-number input, or four-digit number | Persistent resumable queue, journaled approved steps, recoverable status waiting, no retry of explicit uncertainty, opt-in recall of safe settings without old files; finder is read-only, presents missing types/multiple versions, and requires explicit choice where bare numbers span disciplines |
 | Signed-page staging | Identify individual RFI pages in single or combined Worley scans, search the complete nested RFI System, visually compare old/new first pages, and replace page one in review copies | High-confidence consensus-confirmed Strict or approved OcrAlias identities only; repaired, fuzzy, conflicting, and filename-only identities remain review-only. Archive matching requires the exact case-insensitive RFI PDF basename; one-to-four-digit suffixes canonicalize to four digits, while Sketch/DOCX and folder/other-name matches do not count. Equivalent short/canonical duplicate PDFs remain ambiguous; archive and signed scan stay read-only, and existing review destinations never overwrite |
 | PDF orientation normalization | Make every confidently classifiable PDF page under CIV/MEC/ELE/PRC readable without manual rotation | Shares the canonical `/Rotate` and correction policy with Fast RFI Scan; the exact-header-ID fallback requires one canonical ID and direction at both 250/350 DPI. Source SHA-256 is pinned before analysis and checked after analysis and cache reuse; durable per-PDF checkpoints, bounded multi-core preview, separate no-clobber review tree, structural fidelity verification, and whole-file review for unresolved cases |
+| Concrete documents | Generate CON-CIV-010/011/013/014 from RFI Log data | Require Concrete Specimen Test Follow-Up for CON-CIV-010; never overwrite outputs |
+| Template documents | Generate DOCX/XLSX files from a shared template and optional workbook data | Review the proposed documents before Apply; never overwrite outputs |
 | Review manager | Keep, place, or recoverably delete exceptions | Delete is a move to application trash |
 | History and undo | Audit and reverse completed work | Local journal is authoritative; cloud is optional |
 | Access control | Sign in, approve users, administer access | Supabase RLS is the server-side authority |

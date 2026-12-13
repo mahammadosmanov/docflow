@@ -42,7 +42,7 @@ export function AdjustableDataRegion({
   const [height, setHeight] = useState(DEFAULT_REGION_HEIGHT);
   const [maxHeight, setMaxHeight] = useState(DEFAULT_REGION_HEIGHT);
   const dragStart = useRef<{ y: number; height: number } | null>(null);
-  const handleRef = useRef<HTMLDivElement | null>(null);
+  const handleRef = useRef<HTMLHRElement | null>(null);
   const keyboardResizePending = useRef(false);
   const fitPending = useRef(false);
   const [fitRequest, setFitRequest] = useState(0);
@@ -94,14 +94,14 @@ export function AdjustableDataRegion({
     }
   }, [height, fitRequest]);
 
-  const beginResize = (event: PointerEvent<HTMLDivElement>) => {
+  const beginResize = (event: PointerEvent<HTMLHRElement>) => {
     if (event.button !== 0) return;
     event.preventDefault();
     dragStart.current = { y: event.clientY, height };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const updateResize = (event: PointerEvent<HTMLDivElement>) => {
+  const updateResize = (event: PointerEvent<HTMLHRElement>) => {
     if (!dragStart.current) return;
     setHeight(
       clampRegionHeight(
@@ -138,9 +138,8 @@ export function AdjustableDataRegion({
         >
           {s.t("layout.data.fit")}
         </button>
-        <div ref={handleRef}
+        <hr ref={handleRef}
           className="adjustable-data-region__handle"
-          role="separator"
           tabIndex={0}
           aria-label={s.t("layout.data.resizeHeight", { label })}
           aria-orientation="horizontal"
@@ -190,7 +189,7 @@ export function ColumnResizeHandle({
   minWidth?: number;
 }) {
   const dragStart = useRef<{ x: number; width: number } | null>(null);
-  const updatePreview = (handle: HTMLDivElement, nextWidth: number) => {
+  const updatePreview = (handle: HTMLHRElement, nextWidth: number) => {
     const next = Math.round(clampColumnWidth(nextWidth, minWidth));
     const header = handle.parentElement;
     const table = header?.closest("table");
@@ -213,9 +212,8 @@ export function ColumnResizeHandle({
   };
 
   return (
-    <div
+    <hr
       className="adjustable-column-handle"
-      role="separator"
       tabIndex={0}
       aria-label={s.t("layout.column.resize", { column: label })}
       aria-orientation="vertical"

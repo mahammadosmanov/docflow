@@ -33,11 +33,9 @@ change before moving authority.
 1. **MANDATORY VERSION BUMP ON EVERY CHANGE (FOR ALL AI MODELS - GEMINI, CLAUDE, ETC.):**
    Every new modification, fix, feature, or release MUST ALWAYS bump the version number across all manifests (`node tools/version_manager.mjs set <next-version>`), update `releases.json` and `CHANGELOG.md`, and verify with `node tools/version_manager.mjs check`. Never deliver a build, commit, or claim completion under an existing version number. Gemini, Claude, and any other AI model working on this codebase must read this rule and bump the version.
 2. Every mutation is preview → explicit user approval → apply → journal → undo.
-   The sole exception is an enabled `files.replica_publish` profile: its first
-   exact profile Plan requires explicit Apply, which grants standing authority
-   for later identical-profile runs. Each run still builds an immutable Plan,
-   revalidates hashes, backs up replacements, journals effects, and pauses on
-   ambiguity or failure.
+   Approval covers one cached Plan only. Saved preferences and Windows startup
+   cannot authorize another run. Preserve validated journal recovery and Undo
+   for retired operations (ADR 0060).
 3. Apply executes only the approved cached `Plan`; it never recalculates.
 4. Never overwrite an existing destination.
 5. Undo reverses successful steps and removes only empty directories created by the operation.
@@ -52,7 +50,7 @@ change before moving authority.
 13. OCR, filesystem, network, Office, and printer work stays outside the webview.
 14. Never expose a Supabase service-role or secret key in a desktop client.
 15. Windows and macOS remain supported.
-16. Preserve existing non-secret settings, journal, trash, queue, DTO, and cloud formats unless an accepted decision explicitly changes one.
+16. Preserve existing non-secret settings, journal, trash, print queue, DTO, and cloud formats unless an accepted decision explicitly changes one.
 17. Every completed feature or improvement slice must increment the project version across all manifests (`node tools/version_manager.mjs set <next-version>`) and finish with a dedicated git commit describing the change, so history is granular, traceable, and reversible. After applicable checks pass, push that commit to the canonical GitHub branch and publish its immutable version tag and GitHub Release; this repository has standing owner authorization for those backup actions. Never include secrets, operator documents, generated caches, or unverified package claims.
 18. Classify every completed slice with `node tools/version_manager.mjs next`: `fix` increments PATCH, `feature` increments MINOR, and `breaking` increments MAJOR. Do not extend a prerelease train unless an explicit release-candidate plan is active.
 19. Multi-core execution is allowed for independent read-only discovery or

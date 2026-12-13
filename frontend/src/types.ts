@@ -405,7 +405,10 @@ export interface TemplateEditorState {
   templates: EditableTemplate[];
 }
 
+export type TemplateArchiveRequest = Pick<TemplateDraft, "templateId" | "versionId" | "revision">;
+
 export interface TemplateDraft {
+  revision: number;
   templateId: string;
   versionId: string;
   version: number;

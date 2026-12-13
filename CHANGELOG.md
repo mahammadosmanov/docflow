@@ -5,6 +5,19 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.3.0 - 2026-12-13
+
+### Added
+
+- Save the template identity and field map in one transaction. Check the reviewed revision before saving, publishing, restoring, replacing or editing document text. **Requires the ADR 0061 database migration.** The installer does not migrate the database. Editing stops if the migration is missing.
+- Ask before discarding unsaved changes on Back and app navigation.
+
+### Fixed
+
+- Protect template edits during a save. Clear the saved notice when the operator changes the draft.
+- Correct interface semantics, focus and list keys. Require clean frontend lint in CI and Windows packaging. Align active documentation with the nine operations.
+- Update the Rust lockfile to remove withdrawn versions and resolve the JSON advisories.
+
 ## 2.2.0 - 2026-12-06
 
 ### Added

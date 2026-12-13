@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import {
   BadgeCheck,
   CircleAlert,
@@ -100,8 +101,8 @@ export function SignedWarningReviewSummary({ plan, s }: { plan: Plan; s: Strings
               {s.t("rfi.signed.warningReview.destination")}: {item.destination}
             </small>
             <ul>
-              {item.reasons.map((reason, index) => (
-                <li key={`${reason.key}-${reason.pageNumber}-${index}`}>
+              {keyed(item.reasons, (reason) => [reason.key, reason.pageNumber, reason.code, reason.detail]).map(({ item: reason, key }) => (
+                <li key={key}>
                   <span>
                     {reason.pageNumber
                       ? s.t("rfi.signed.warningReview.page", {

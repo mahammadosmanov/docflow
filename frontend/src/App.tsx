@@ -8,6 +8,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -74,6 +75,7 @@ export function App() {
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [fatal, setFatal] = useState("");
   const [route, setRoute] = useState<Route>({ name: "home" });
+  const leaveGuard = useRef<((go: () => void) => void) | null>(null);
 
   const load = useCallback(async () => {
     setFatal("");
@@ -200,6 +202,7 @@ export function App() {
       case "templates":
         return (
           <TemplatesScreen
+            leaveGuard={leaveGuard}
             bridge={bridge}
             s={s}
             onBack={() => setRoute({ name: "home" })}
@@ -272,7 +275,10 @@ export function App() {
       isAdmin={bootstrap.auth.isAdmin}
       user={bootstrap.auth.user}
       s={s}
-      onNavigate={setRoute}
+      onNavigate={(next) => {
+        if (leaveGuard.current) leaveGuard.current(() => setRoute(next));
+        else setRoute(next);
+      }}
     >
       <Suspense fallback={null}>{page}</Suspense>
     </AppFrame>

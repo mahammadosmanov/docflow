@@ -127,6 +127,13 @@
   width: 14px;
   height: 14px;
 }
+fieldset.category-filter-chips {
+  margin-inline: 0;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
 .category-filter-chips {
   display: flex;
   gap: 8px;

@@ -52,14 +52,14 @@
   height: 42px;
   margin: -3px auto 1px;
 }
-.with-steps .step-indicator > div {
+.with-steps .step-indicator > li {
   gap: 2px;
 }
 .with-steps .step-indicator span {
   width: 20px;
   height: 20px;
 }
-.with-steps .step-indicator > div:not(:last-child)::after {
+.with-steps .step-indicator > li:not(:last-child)::after {
   top: 10px;
 }
 

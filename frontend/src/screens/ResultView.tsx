@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import { type RefObject } from "react";
 import {
   ArrowRight,
@@ -237,8 +238,8 @@ export function ResultView({
             </tr>
           </thead>
           <tbody>
-            {jobResults.map((row, index) => (
-              <tr key={index}>
+            {keyed(jobResults, (row) => [row.file, row.worksheet]).map(({ item: row, key }) => (
+              <tr key={key}>
                 <td>{String(row.file ?? "")}</td>
                 {showSheet && (
                   <td>

@@ -43,6 +43,15 @@ describe("humanError", () => {
     await loadLocale("en");
   });
 
+  it("keeps template migration guidance distinct from initial setup", async () => {
+    for (const locale of ["en", "az", "tr", "ru"] as const) {
+      await loadLocale(locale);
+      const strings = makeStrings(locale);
+      const key = "error.templates.migrationRequired";
+      expect(humanError(new Error(key), strings)).toBe(strings.t(key));
+    }
+  });
+
   it("translates plain backend messages that have a catalog key", () => {
     expect(humanError(new Error("Error: print plan has no rows"), s)).toBe(
       "The print plan has no rows.",

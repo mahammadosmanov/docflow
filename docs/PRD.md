@@ -5,10 +5,10 @@ requirement IDs so code, tests, decisions, and releases can be traced.
 
 ## Core requirements
 
-- **DF-001 — Preview first:** every document, workbook, queue, or draft
+- **DF-001 — Preview first:** every document, workbook, or print queue
   mutation is previewed and explicitly approved.
 - **DF-002 — Immutable apply:** Apply consumes only the cached approved Plan; it
-  does not rediscover files, rows, pages, recipients, or print settings.
+  does not rediscover files, rows, pages, or print settings.
 - **DF-003 — No clobber:** an existing output is never overwritten. Updates to
   approved workbooks require an exact backup and guarded replacement protocol.
 - **DF-004 — Durable recovery:** effects are write-ahead journaled; interruption,
@@ -99,7 +99,7 @@ requirement IDs so code, tests, decisions, and releases can be traced.
   pass bounded private-byte envelope checks, then Windows' native PDF decoder
   must load them and report at least one page before `StartDoc`; the stricter
   mutation parser is not a print-compatibility gate.
-- **DF-018 — Durable incremental scanning:** repeated large RFI-system analysis
+- **DF-018 — Durable incremental scanning:** repeated PDF orientation analysis
   uses an owner-, root-, operation-, algorithm-, and file-fingerprint-scoped
   local index. Every newly completed file is checkpointed immediately; changed,
   new, failed, or explicitly forced files are analysed again. Cached evidence
@@ -185,7 +185,8 @@ requirement IDs so code, tests, decisions, and releases can be traced.
   before a mass change; manual Preview remains available for inspection. These
   controls are part of the exact approved profile and do not weaken backup,
   live-hash, journal, Undo, or no-delete rules.
-- **DF-029 — Guarded Outlook MSG archive:** Preview binds exactly one selected
+- **DF-029 — Guarded Outlook MSG archive:** Blocked; no registered operation
+  or operator route. Target contract only: Preview binds exactly one selected
   Outlook MailItem identity and fingerprint to a deterministic safe filename.
   Apply revalidates that selection, exports a Unicode MSG to private temporary
   storage, validates the compound-file envelope, then creates one journaled

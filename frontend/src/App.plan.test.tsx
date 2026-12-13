@@ -13,6 +13,64 @@ import { registerAppTestCleanup } from "./test/appTestSupport";
 
 registerAppTestCleanup();
 
+function StatefulPlanView({ revision }: { revision: number }) {
+  const initialRows = [
+    { _rowId: "row-1", rfiNo: "MEC-0700", discipline: "MEC" },
+  ];
+  const basePlan: Plan = {
+    planId: "adjustment-plan-0",
+    opId: "rfi.system_sync",
+    steps: [],
+    warnings: [],
+    meta: {
+      editor: {
+        kind: "recordTable",
+        titleKey: "rfi.systemSync.editor.title",
+        requiredFields: ["rfiNo"],
+        selectionEnabled: true,
+        detailsEnabled: true,
+        detailsDefaultVisible: true,
+        columns: [
+          {
+            key: "rfiNo",
+            labelKey: "rfi.systemSync.column.rfiNo",
+            kind: "text",
+          },
+          {
+            key: "discipline",
+            labelKey: "rfi.systemSync.column.discipline",
+            kind: "text",
+            detail: true,
+          },
+        ],
+      },
+    },
+  };
+  const [rows, setRows] = useState<Record<string, unknown>[]>(initialRows);
+  const editor = {
+    ...(basePlan.meta?.editor as Record<string, unknown>),
+    rows,
+  };
+  const plan = {
+    ...basePlan,
+    planId: `adjustment-plan-${revision}`,
+    meta: { editor },
+  };
+  return (
+    <PlanView
+      plan={plan}
+      s={makeStrings("en")}
+      error=""
+      onCancel={vi.fn()}
+      onApply={vi.fn()}
+      editorRows={rows}
+      onEditorRowsChange={setRows}
+      editorDirty
+      onUpdatePreview={vi.fn()}
+    />
+  );
+}
+
 describe("adjustable plan data regions", () => {
   it("resizes columns with keyboard and pointer input within accessible bounds", () => {
     const pointerCaptureDescriptor = Object.getOwnPropertyDescriptor(
@@ -108,64 +166,6 @@ describe("adjustable plan data regions", () => {
     fireEvent(window, new Event("resize"));
   });
   it("retains edited and selected rows and column width across filtering, detail toggles, and revision", () => {
-    const initialRows = [
-      { _rowId: "row-1", rfiNo: "MEC-0700", discipline: "MEC" },
-    ];
-    const basePlan: Plan = {
-      planId: "adjustment-plan-0",
-      opId: "rfi.system_sync",
-      steps: [],
-      warnings: [],
-      meta: {
-        editor: {
-          kind: "recordTable",
-          titleKey: "rfi.systemSync.editor.title",
-          requiredFields: ["rfiNo"],
-          selectionEnabled: true,
-          detailsEnabled: true,
-          detailsDefaultVisible: true,
-          columns: [
-            {
-              key: "rfiNo",
-              labelKey: "rfi.systemSync.column.rfiNo",
-              kind: "text",
-            },
-            {
-              key: "discipline",
-              labelKey: "rfi.systemSync.column.discipline",
-              kind: "text",
-              detail: true,
-            },
-          ],
-        },
-      },
-    };
-    const StatefulPlanView = ({ revision }: { revision: number }) => {
-      const [rows, setRows] = useState<Record<string, unknown>[]>(initialRows);
-      const editor = {
-        ...(basePlan.meta?.editor as Record<string, unknown>),
-        rows,
-      };
-      const plan = {
-        ...basePlan,
-        planId: `adjustment-plan-${revision}`,
-        meta: { editor },
-      };
-      return (
-        <PlanView
-          plan={plan}
-          s={makeStrings("en")}
-          error=""
-          onCancel={vi.fn()}
-          onApply={vi.fn()}
-          editorRows={rows}
-          onEditorRowsChange={setRows}
-          editorDirty
-          onUpdatePreview={vi.fn()}
-        />
-      );
-    };
-
     const view = render(<StatefulPlanView revision={0} />);
     const rfiNo = screen.getByRole("textbox", { name: "RFI No." });
     fireEvent.change(rfiNo, { target: { value: "MEC-0701" } });

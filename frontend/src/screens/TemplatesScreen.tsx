@@ -22,7 +22,7 @@ import {
   IconButton,
 } from "../components/ui";
 import { Modal } from "../components/Modal";
-import { TemplateEditor } from "./TemplateEditor";
+import { type LeaveGuard, TemplateEditor } from "./TemplateEditor";
 import { TEMPLATE_DISCIPLINES, withDisciplinePrefix } from "../lib/templateDiscipline";
 import {
   EmptyState,
@@ -52,6 +52,7 @@ const groupOf = (item: { category: string; discipline: string }) =>
   item.category || item.discipline;
 
 export function TemplatesScreen({
+  leaveGuard,
   bridge,
   s,
   onBack,
@@ -61,6 +62,7 @@ export function TemplatesScreen({
   s: Strings;
   onBack: () => void;
   onGenerate?: (code: string, cachedCodes: string[]) => void;
+  leaveGuard?: React.Ref<LeaveGuard>;
 }) {
   const [status, setStatus] = useState<TemplateStatus | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -164,6 +166,7 @@ export function TemplatesScreen({
   if (editing) {
     return (
       <TemplateEditor
+        leaveGuard={leaveGuard}
         bridge={bridge}
         s={s}
         draft={editing}

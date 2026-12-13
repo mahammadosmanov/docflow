@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import {
   Database,
   Eye,
@@ -112,8 +113,8 @@ export function PlanExactEffects({ plan, s }: { plan: Plan; s: Strings }) {
         <small>{s.t("plan.exact.help")}</small>
       </summary>
       <div className="plan-exact-list">
-        {effects.map((step, index) => (
-          <StepRow key={`${step.kind}-${index}`} step={step} s={s} fullPath />
+        {keyed(effects, (step) => [step.kind, step.src, step.dst, step.noteKey]).map(({ item: step, key }) => (
+          <StepRow key={key} step={step} s={s} fullPath />
         ))}
       </div>
     </details>

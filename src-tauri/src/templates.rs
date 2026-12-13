@@ -242,7 +242,30 @@ impl TemplateRemote for SupabaseTemplates {
             204 => Ok(Value::Null),
             401 => Err(BackendError::auth_required()),
             403 => Err(BackendError::permission_denied()),
+            404 if matches!(
+                path,
+                "rpc/create_template_draft"
+                    | "rpc/save_template_draft"
+                    | "rpc/archive_template"
+                    | "rpc/publish_template_version"
+            ) =>
+            {
+                Err(BackendError::validation(
+                    "error.templates.migrationRequired",
+                ))
+            }
+            400 if path.contains("revision")
+                && response.json().is_ok_and(|value| value["code"] == "42703") =>
+            {
+                Err(BackendError::validation(
+                    "error.templates.migrationRequired",
+                ))
+            }
             404 => Err(BackendError::request_failed("templates_not_configured")),
+            412 => Err(BackendError::validation("error.templates.draftChanged")),
+            409 if path == "doc_template_versions" => {
+                Err(BackendError::validation("error.templates.draftChanged"))
+            }
             409 => Err(BackendError::validation("error.templates.codeTaken")),
             _ => Err(BackendError::validation("error.templates.editFailed")),
         }

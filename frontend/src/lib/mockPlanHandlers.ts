@@ -479,7 +479,6 @@ export function previewOperation(
   params: Record<string, unknown>,
   onProgress?: ProgressHandler,
 ): unknown {
-  let result: unknown;
   onProgress?.({ phase: "scan", done: 1, total: 1 });
   const values = params.values as Record<string, unknown>;
   // Mirror the Rust engine: a missing required value fails before any work.
@@ -507,7 +506,7 @@ export function previewOperation(
   if (params.opId === demoFastCoverOperation.id) {
     return previewFastCover(state, values);
   }
-  result = {
+  return {
     planId: "demo-plan",
     opId: String(params.opId),
     warnings: [],
@@ -522,5 +521,4 @@ export function previewOperation(
       },
     ],
   } satisfies Plan;
-  return result;
 }

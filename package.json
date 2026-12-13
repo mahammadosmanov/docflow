@@ -1,6 +1,6 @@
 {
   "name": "docflow-desktop",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,7 @@
     "audit:licenses": "node tools/license_audit.mjs",
     "gate": "npm run version:check && npm run audit:docs && npm run lint && npm run audit:source && npm test && npm run build && cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml && npm run audit:licenses",
     "tauri": "tauri",
-    "lint": "biome lint frontend/src"
+    "lint": "biome lint frontend/src --error-on-warnings"
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.4",

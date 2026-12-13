@@ -80,7 +80,7 @@ status and evidence in [`ACCEPTANCE.md`](ACCEPTANCE.md).
   OneDrive-backed path behavior for the exact candidate.
 - Excel open/recalculate/repair-dialog inspection of consented current RFI Log
   and Inspection Status Follow Up copies.
-- Selected-mail Unicode MSG archive requires classic Outlook COM acceptance on
+- If enabled in future, selected-mail Unicode MSG archive requires classic Outlook COM acceptance on
   Windows: exact-selection drift, readable saved MSG, destination collision,
   OneDrive locks, mailbox immutability, and hash-guarded Undo. New Outlook does
   not expose the required classic Outlook COM object model.
@@ -124,7 +124,7 @@ status and evidence in [`ACCEPTANCE.md`](ACCEPTANCE.md).
   single-RFI scan must not be used for a combined multi-RFI document.
 - Signed-page Preview embeds up to 20 initial thumbnail pairs and 12 MiB of
   encoded data. Later comparisons render on demand from the current Plan.
-- The frontend bundle is split by screen: Review, Queue, History, Recovery and
+- The frontend bundle is split by screen: Review, History, Recovery and
   Admin load on demand. The production build emits no size advisory; the entry
   chunk measures 365.83 kB (109.32 kB gzip) at 2.0.2 (`npm run build`). Startup and
   package measurements remain the acceptance evidence for the native app.

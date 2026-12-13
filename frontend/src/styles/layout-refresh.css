@@ -884,6 +884,10 @@ textarea[aria-invalid="true"] {
   display: grid;
   gap: 12px;
 }
+.template-controls {
+  display: contents;
+}
+
 .template-editor-section {
   display: grid;
   gap: 14px;

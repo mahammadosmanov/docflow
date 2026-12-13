@@ -160,6 +160,8 @@ try {
         Invoke-Checked $npm @("ci", "--ignore-scripts") "Install frontend dependencies"
     }
 
+    Invoke-Checked $npm @("run", "lint") "Lint the interface without warnings"
+
     if (-not $SkipTests) {
         Invoke-Checked $node @("tools/version_manager.mjs", "check") "Check version contract"
         Invoke-Checked $node @("tools/package_audit.mjs", "source") "Reject removed runtime source"

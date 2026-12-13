@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import { Pencil, Tag, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../components/ui";
@@ -77,13 +78,15 @@ export function TemplateDocument({
   fields,
   beforeEdit,
   onEdited,
+  onWriting,
 }: {
   bridge: Bridge;
   s: Strings;
   draft: TemplateDraft;
   fields: TemplateField[];
-  beforeEdit: () => Promise<void>;
+  beforeEdit: () => Promise<TemplateDraft>;
   onEdited: (next: TemplateDraft) => void;
+  onWriting?: (writing: boolean) => void;
 }) {
   const [blocks, setBlocks] = useState<TextBlock[] | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -128,9 +131,10 @@ export function TemplateDocument({
   const submit = async () => {
     if (!selection) return;
     setBusy(true);
+    onWriting?.(true);
     setError("");
     try {
-      await beforeEdit();
+      const saved = await beforeEdit();
       const existing = fields.find((field) => `existing:${field.key}` === source);
       const name =
         label.trim() ||
@@ -150,7 +154,8 @@ export function TemplateDocument({
               }
           : undefined;
       const next = await bridge.call("templates/editText", {
-        versionId: draft.versionId,
+        versionId: saved.versionId,
+        revision: saved.revision,
         part: selection.part,
         index: selection.index,
         start: selection.start,
@@ -166,6 +171,7 @@ export function TemplateDocument({
       setError(humanError(reason, s));
     } finally {
       setBusy(false);
+      onWriting?.(false);
     }
   };
 
@@ -208,9 +214,9 @@ export function TemplateDocument({
               className="template-block"
               onMouseUp={(event) => capture(block, event.currentTarget)}
             >
-              {block.text.split(PLACEHOLDER).map((piece, at) =>
+              {keyed(block.text.split(PLACEHOLDER), (piece) => [piece]).map(({ item: piece, key }, at) =>
                 at % 2 === 1 ? (
-                  <mark key={at} className="template-mark">
+                  <mark key={key} className="template-mark">
                     {piece}
                   </mark>
                 ) : (
@@ -225,7 +231,7 @@ export function TemplateDocument({
         <Modal
           title={s.t(mode === "field" ? "templates.document.makeField" : "templates.document.changeText")}
           closeLabel={s.t("action.cancel")}
-          onClose={() => setMode(null)}
+          onClose={() => { if (!busy) setMode(null); }}
         >
           <div className="template-new">
             <p className="muted">“{selection.text}”</p>
@@ -233,7 +239,7 @@ export function TemplateDocument({
               <>
                 <label className="field">
                   <span>{s.t("templates.document.source")}</span>
-                  <select value={source} onChange={(event) => setSource(event.target.value)}>
+                  <select disabled={busy} value={source} onChange={(event) => setSource(event.target.value)}>
                     <option value="manual">{s.t("templates.document.source.manual")}</option>
                     <optgroup label={s.t("templates.document.source.log")}>
                       {LOG_SOURCES.map(([token, name]) => (
@@ -258,6 +264,7 @@ export function TemplateDocument({
                     <span>{s.t("templates.editor.label")}</span>
                     <input
                       value={label}
+                      disabled={busy}
                       placeholder={
                         LOG_SOURCES.find(([token]) => token === source)?.[1] ?? selection.text
                       }
@@ -272,6 +279,7 @@ export function TemplateDocument({
                 <textarea
                   rows={3}
                   value={replacement}
+                  disabled={busy}
                   onChange={(event) => setReplacement(event.target.value)}
                 />
               </label>

@@ -50,10 +50,9 @@ export function StepIndicator({
   labels: string[];
 }) {
   return (
-    <div className="step-indicator" role="list">
+    <ol className="step-indicator">
       {labels.map((label, index) => (
-        <div
-          role="listitem"
+        <li
           aria-current={index === current ? "step" : undefined}
           className={`${index === current ? "current" : ""} ${
             index < current ? "done" : ""
@@ -62,9 +61,9 @@ export function StepIndicator({
         >
           <span>{index < current ? <Check /> : index + 1}</span>
           <small>{label}</small>
-        </div>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
@@ -185,9 +184,8 @@ export function Segmented({
   label?: string;
 }) {
   return (
-    <div
+    <fieldset
       className={`segmented ${small ? "small" : ""}`}
-      role="group"
       aria-label={label}
     >
       {options.map(([key, text]) => (
@@ -201,7 +199,7 @@ export function Segmented({
           {text}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

@@ -155,7 +155,7 @@
   overflow: auto;
   background: rgba(0, 0, 0, 0.58);
 }
-.modal:focus {
+.modal-backdrop:focus {
   outline: none;
 }
 .modal {

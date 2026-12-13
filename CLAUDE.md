@@ -7,10 +7,10 @@ Rust in `src-tauri/src/` is the sole application/mutation authority.
 MANDATORY VERSION BUMP: Every single feature, fix, or improvement MUST ALWAYS
 increment the version number across all manifests (`node tools/version_manager.mjs set <next-version>`).
 Never commit, deliver, or build changes under an existing version number.
-Never bypass preview -> authorization -> apply -> journal -> undo. The only
-standing authorization is the exact `files.replica_publish` profile after its
-first explicit Apply; changing that profile requires a new explicit Apply. Never overwrite
-an existing destination, guess or silently clean a persisted RFI identifier,
+Never bypass preview -> explicit approval -> apply -> journal -> undo. Each
+Plan needs its own approval. Neither stored settings nor an earlier Apply can
+authorize another Plan (ADR 0060). Never overwrite an existing destination,
+guess or silently clean a persisted RFI identifier,
 mutate a signed-page archive/source, auto-retry an uncertain print, expose tokens
 to React, or claim Windows/Office/printer acceptance from local tests.
 

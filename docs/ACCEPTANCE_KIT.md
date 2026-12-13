@@ -91,7 +91,7 @@ evidence record.
 
 ### Operating DocFlow
 
-- The left navigation offers Workspace, Review folder, Action queue, Templates,
+- The left navigation offers Workspace, Review folder, Templates,
   History, Recovery center, Settings and, for admins, Admin panel.
 - Open an operation from Workspace by its title; the Operations list has a
   "Search operations…" box. An operation runs as Configure, Preview, Apply.
@@ -180,10 +180,8 @@ cover.
    that Office/Excel COM and printer certification remain manual. That warning
    is expected.
 7. In the JSON report the script printed, check `ok` is true and `version`
-   equals the candidate version. Record `operationCount`. The smoke fails unless
-   the registry exposes twelve operations; if `WINDOWS_RUNBOOK.md` or
-   `RELEASE_SAFETY.md` says thirteen, the code wins and the discrepancy goes in
-   `note`.
+   equals the candidate version. Record `operationCount`. It must be 9, matching
+   the registered operations in [`FEATURES.md`](FEATURES.md#registered-operations).
 8. Open `smoke.json`. Check `result` is `pass`, `installerSha256` equals the
    hash from preparation, `packageAuditPassed` and `uninstallVerified` are true.
    Put `installMilliseconds`, `coldStartMilliseconds` and `peakWorkingSetBytes`
@@ -529,10 +527,9 @@ unavailable" and "Check printer" in `observed`.
 
 **What it proves.** The durable scan index reuses unchanged files, survives
 interruption, rescans new or changed files, and can be bypassed once with a forced
-rescan, on a tree the size of the real RFI System. Operations:
-`rfi.normalize_pdf_orientation` ("Rotate RFI PDF pages") for the main sequence and
-`rfi.system_sync` ("Analyze RFI System & Sync Worley Signatures") for the second
-part. Index rules: [`SAFETY_AND_STATE.md`](SAFETY_AND_STATE.md#incremental-scan-index).
+rescan, on a tree the size of the real RFI System. Use
+`rfi.normalize_pdf_orientation` ("Rotate RFI PDF pages").
+Index rules: [`SAFETY_AND_STATE.md`](SAFETY_AND_STATE.md#incremental-scan-index).
 This gate only previews. Do not press Apply anywhere in it.
 
 **Prepare.**
@@ -543,8 +540,6 @@ This gate only previews. Do not press Apply anywhere in it.
   20 GB tree. If you can only copy part of it, write the copied size in `note`
   and do not mark the row Passed.
 - An empty folder `<test>\out\orientation-review`.
-- For part B, working copies of the RFI Log and Follow Up workbooks in
-  `<test>\work`.
 - Record the size of the copy:
 
       Get-ChildItem -LiteralPath <test>\tree -Recurse -File -Filter *.pdf |
@@ -554,8 +549,6 @@ This gate only previews. Do not press Apply anywhere in it.
   step 10.
 
 **Steps.**
-
-Part A: "Rotate RFI PDF pages".
 
 1. Open "Rotate RFI PDF pages". Set "RFI system root" to `<test>\tree` and
    "Orientation review folder" to `<test>\out\orientation-review`. Leave "Force a
@@ -584,18 +577,9 @@ Part A: "Rotate RFI PDF pages".
    run." and "Reused" is 0. This repeats the full scan time.
 9. Leave the operation and open it again. Confirm the force switch is off. Press
    Preview and confirm "Reused" is greater than 0 again.
-
-Part B: "Analyze RFI System & Sync Worley Signatures".
-
 10. Check the tree is unchanged apart from step 7: repeat the Get-ChildItem
     command from Prepare and compare count, bytes and newest `LastWriteTime`
     (the new and replaced files account for the differences).
-11. Open "Analyze RFI System & Sync Worley Signatures". Set "RFI System Root
-    Folder" to `<test>\tree`, "RFI Log Workbook" and "Follow Up Workbook" to the
-    working copies. Press Preview, record the duration and counts, then Preview
-    again and record them. The second run must report reuse. Do not press Apply.
-12. Turn on "Force a full rescan this time", Preview, and confirm "Full rescan was
-    requested for this run." Leave the operation.
 
 **Pass.** After interruption the completed work is reused and the interrupted
 count is shown; an unchanged second run reuses nearly everything, is faster, and
@@ -615,7 +599,7 @@ tree copy and the review folder end unchanged.
   size.
 
 **Fill in.** `ledgerRow` 4, `windowsVersion`. Put the tested size (PDF count and
-GB), the durations and the counts for steps 4, 5, 6, 7 and 11 in `observed`.
+GB), the durations and the counts for steps 4, 5, 6, 7 and 8 in `observed`.
 There is no row-level performance threshold in the repository, so record the
 numbers and let the Passed decision rest on the reuse behaviour above.
 

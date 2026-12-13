@@ -287,9 +287,9 @@ export function SettingsScreen({
                     count: diagnostics.byteLength,
                   })}
                 </small>
-                <pre role="region" aria-label={s.t("prefs.support.previewLabel")}>
-                  {diagnostics.content}
-                </pre>
+                <section aria-label={s.t("prefs.support.previewLabel")}>
+                  <pre>{diagnostics.content}</pre>
+                </section>
               </div>
             )}
             {diagnosticsStatus && (

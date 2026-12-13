@@ -7,6 +7,19 @@ import { CompactDateInput } from "./CompactDateInput";
 describe("CompactDateInput", () => {
   afterEach(cleanup);
 
+  it("moves focus to the year only on request and returns it after selection", () => {
+    const onChange = vi.fn();
+    render(<CompactDateInput value="29-Feb-24" label="Date" s={makeStrings("en")} onChange={onChange} />);
+    const toggle = screen.getByRole("button");
+    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    fireEvent.click(toggle);
+    const year = screen.getAllByRole("combobox")[2];
+    expect(year).toHaveFocus();
+    fireEvent.change(year, { target: { value: "2025" } });
+    expect(onChange).toHaveBeenCalledWith("28-Feb-25");
+    expect(toggle).toHaveFocus();
+  });
+
   it("clamps the day to the new month's length when the month changes", () => {
     const onChange = vi.fn();
     render(

@@ -71,7 +71,7 @@ impl BackendRouter {
             None
         } else {
             Some(
-                serde_json::from_value::<crate::native::TemplateVersionParams>(params)
+                serde_json::from_value::<crate::templates::editor::DraftIdentity>(params)
                     .map_err(|_| BackendError::invalid_params())?,
             )
         };
@@ -110,7 +110,7 @@ impl BackendRouter {
         let native = Arc::clone(&self.native);
         tauri::async_runtime::spawn_blocking(move || match (new_template, version) {
             (Some(request), _) => native.create_template(&request, &name, &bytes),
-            (_, Some(version)) => native.replace_template_file(&version.version_id, &name, &bytes),
+            (_, Some(version)) => native.replace_template_file(&version, &name, &bytes),
             _ => Err(BackendError::invalid_params()),
         })
         .await

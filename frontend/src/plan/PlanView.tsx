@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import {
   Eye,
   FileCheck2,
@@ -191,8 +192,8 @@ export function PlanView({
               </div>
               {plan.steps.length ? (
                 <div className="step-list">
-                  {plan.steps.map((step, index) => (
-                    <StepRow key={`${step.kind}-${index}`} step={step} s={s} />
+                  {keyed(plan.steps, (step) => [step.kind, step.src, step.dst, step.noteKey]).map(({ item: step, key }) => (
+                    <StepRow key={key} step={step} s={s} />
                   ))}
                 </div>
               ) : (

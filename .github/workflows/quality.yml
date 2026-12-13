@@ -32,8 +32,10 @@ jobs:
           cache: npm
 
       - name: Install project dependencies
-        run: |
-          npm ci
+        run: npm ci
+
+      - name: Lint the interface without warnings
+        run: npm run lint
 
       - name: Verify version and final source contracts
         run: |

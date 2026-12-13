@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.2.0",
+  "currentVersion": "2.3.0",
   "releases": [
+    {
+      "version": "2.3.0",
+      "tag": "v2.3.0",
+      "date": "2026-12-13",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Protect template drafts during saves and navigation"
+    },
     {
       "version": "2.2.0",
       "tag": "v2.2.0",
       "date": "2026-12-06",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Stage Signed RFIs shows the scanned RFI number cell and a second read, like Fast RFI Scan"
     },
     {

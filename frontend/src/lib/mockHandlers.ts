@@ -8,7 +8,6 @@ export function printFindOperation(
   params: Record<string, unknown>,
   _onProgress?: ProgressHandler,
 ): unknown {
-  let result: unknown;
   const requests = Array.isArray(params.numbers) ? (params.numbers as string[]) : [];
   const candidates = requests.flatMap((requested, requestIndex) => {
     const normalized = requested.toUpperCase();
@@ -41,7 +40,7 @@ export function printFindOperation(
       }),
     );
   });
-  result = {
+  return {
     candidates,
     resolutions: requests.map((requested) => {
       const matching = candidates.filter((candidate) => candidate.requested === requested);
@@ -63,14 +62,12 @@ export function printFindOperation(
     visited: candidates.length,
     truncated: false,
   } satisfies RfiPrintFindResult;
-  return result;
 }
 
 export function diagnosticsOperation(
   _params: Record<string, unknown>,
   _onProgress?: ProgressHandler,
 ): unknown {
-  let result: unknown;
   const content = `${JSON.stringify(
     {
       schemaVersion: 1,
@@ -96,13 +93,12 @@ export function diagnosticsOperation(
     null,
     2,
   )}\n`;
-  result = {
+  return {
     fileName: "docflow-support-diagnostics-v1.json",
     mediaType: "application/json",
     byteLength: new TextEncoder().encode(content).byteLength,
     content,
   } satisfies SupportBundlePreview;
-  return result;
 }
 
 

@@ -1,6 +1,6 @@
 # DocFlow
 
-DocFlow 2.2.0 is a Tauri 2 desktop application with twelve registered document
+DocFlow 2.3.0 is a Tauri 2 desktop application with nine registered document
 workflows:
 
 - Fast RFI Scan: separate confirmed multi-RFI scans or read only page one for
@@ -23,18 +23,16 @@ workflows:
 - Synchronize RFI Follow Up: add/update uniquely mapped CIV/MEC groups, remove
   Cancelled/Rejected entries, and project FINAL Worley evidence, including the
   current PCU FINAL `Signed by Worley` column
-- Analyze RFI System: detect Worley signatures and guard RFI Log/Follow Up updates.
-  Insufficient signature evidence remains unsigned; it cannot promote status to
-  `Signed`, may set a safe existing status to `Not Signed`, and never downgrades
-  an existing `Signed` value.
-- Mark completed RFIs: recursively find exact completed RFI PDFs and preview
-  guarded RFI Log Inspection Status updates to Completed
+
 - Generate concrete documents: batch-generate concrete documents from RFI Log and
   Follow Up workbooks using selected RFI types and templates
-- Publish RFI status: match PDF and DOCX pairs in a folder to the RFI Log and
-  propose Ongoing only for blank Inspection Status cells
+
 - Create documents from a template: fill a shared template, such as an RFI
   cover, from the RFI Log and review each document before it is written
+
+**Template administrators:** Draft editing needs the revision migration in
+[ADR 0061](docs/adr/0061-template-draft-revisions.md). Installing the app does
+not update the database. Without the migration, the editor cannot save or publish.
 
 Authenticated users can reach Home, Review, History, Recovery, Preferences,
 and (when authorized) Admin from persistent navigation. Fast RFI Scan is the

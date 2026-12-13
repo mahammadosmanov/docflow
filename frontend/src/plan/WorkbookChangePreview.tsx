@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import {
   AdjustableDataRegion,
   ColumnResizeHandle,
@@ -88,10 +89,8 @@ export function WorkbookChangePreview({ plan, s }: { plan: Plan; s: Strings }) {
             </tr>
           </thead>
           <tbody>
-            {changes.map((change, index) => (
-              <tr
-                key={`${change.workbook}-${change.sheet}-${change.cell}-${index}`}
-              >
+            {keyed(changes, (change) => [change.workbook, change.sheet, change.cell, change.rfiCode]).map(({ item: change, key }) => (
+              <tr key={key}>
                 <td>{s.t(`plan.workbookChanges.kind.${change.workbook}`)}</td>
                 <td>
                   <code>

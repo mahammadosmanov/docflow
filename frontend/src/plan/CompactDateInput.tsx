@@ -1,5 +1,5 @@
 import { CalendarDays } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { type Strings } from "../i18n";
 import {
@@ -27,7 +27,13 @@ export function CompactDateInput({
     month: number | "";
     year: number;
   }>(() => parsed ?? { day: "", month: "", year: currentYear });
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const yearRef = useRef<HTMLSelectElement>(null);
   const [yearVisible, setYearVisible] = useState(false);
+
+  useEffect(() => {
+    if (yearVisible) yearRef.current?.focus();
+  }, [yearVisible]);
 
   useEffect(() => {
     const next = parseEditorDate(value);
@@ -90,6 +96,8 @@ export function CompactDateInput({
       </select>
       <button
         type="button"
+        ref={toggleRef}
+        aria-expanded={yearVisible}
         className={yearVisible ? "active" : ""}
         aria-label={`${label} — ${s.t("rfi.date.changeYear")}`}
         title={s.t("rfi.date.changeYear")}
@@ -99,7 +107,7 @@ export function CompactDateInput({
       </button>
       {yearVisible && (
         <select
-          autoFocus
+          ref={yearRef}
           className="compact-date-year"
           aria-label={`${label} — ${s.t("rfi.date.year")}`}
           value={draft.year}
@@ -107,6 +115,7 @@ export function CompactDateInput({
           onChange={(event) => {
             commit({ ...draft, year: Number(event.target.value) });
             setYearVisible(false);
+            toggleRef.current?.focus();
           }}
         >
           {Array.from({ length: 69 }, (_, index) => 2000 + index).map(

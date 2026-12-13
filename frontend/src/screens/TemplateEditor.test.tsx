@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeStrings } from "../i18n";
@@ -10,6 +10,7 @@ const s = makeStrings("en");
 
 const draft: TemplateDraft = {
   templateId: "t",
+  revision: 7,
   versionId: "v",
   version: 2,
   code: "RFI-COVER-ELE",
@@ -34,9 +35,72 @@ const draft: TemplateDraft = {
 describe("TemplateEditor", () => {
   afterEach(cleanup);
 
+  it("keeps the document edit open during an in-flight write", async () => {
+    let finish!: (value: TemplateDraft) => void;
+    const pending = new Promise<TemplateDraft>((resolve) => { finish = resolve; });
+    const call = vi.fn(async (method: string) => {
+      if (method === "templates/blocks") return { blocks: [{ part: "word/document.xml", index: 0, text: "Example text" }] };
+      if (method === "templates/saveDraft") return draft;
+      return pending;
+    });
+    const close = vi.fn();
+    render(<TemplateEditor bridge={{ call } as unknown as Bridge} s={s} draft={draft} onClose={close} />);
+    const block = await screen.findByText("Example text");
+    const range = document.createRange();
+    range.selectNodeContents(block.firstChild!);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    fireEvent.mouseUp(block);
+    fireEvent.click(await screen.findByRole("button", { name: /Change text/ }));
+    fireEvent.change(screen.getByDisplayValue("Example text"), { target: { value: "Revised text" } });
+    fireEvent.click(screen.getByRole("button", { name: /Apply to template/ }));
+    await vi.waitFor(() => expect(call).toHaveBeenCalledTimes(3));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByDisplayValue("Revised text")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(close).not.toHaveBeenCalled();
+    await act(async () => finish(draft));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps edits until discard is explicit on Back or shell navigation", () => {
+    const call = vi.fn(async () => ({ blocks: [] }));
+    const close = vi.fn();
+    const leave = vi.fn();
+    const guard = { current: null as null | ((go: () => void) => void) };
+    render(<TemplateEditor bridge={{ call } as unknown as Bridge} s={s} draft={draft} onClose={close} leaveGuard={guard} />);
+    fireEvent.change(screen.getAllByLabelText("Choices (one per line)")[0], { target: { value: "A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.getByDisplayValue("A")).toBeInTheDocument();
+    act(() => guard.current?.(leave));
+    expect(leave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Discard changes"));
+    expect(leave).toHaveBeenCalledOnce();
+  });
+
+  it("locks the draft until save completes and clears the notice on the next edit", async () => {
+    let finish!: (value: TemplateDraft) => void;
+    const pending = new Promise<TemplateDraft>((resolve) => { finish = resolve; });
+    const call = vi.fn((method: string) => method === "templates/saveDraft" ? pending : Promise.resolve({}));
+    const close = vi.fn();
+    render(<TemplateEditor bridge={{ call } as unknown as Bridge} s={s} draft={draft} onClose={close} />);
+    const name = screen.getByDisplayValue(draft.title);
+    fireEvent.click(screen.getByRole("button", { name: s.t("templates.editor.save") }));
+    expect(name).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: s.t("action.back") }));
+    expect(close).not.toHaveBeenCalled();
+    finish(draft);
+    await screen.findByText("Draft saved.");
+    expect(name).toBeEnabled();
+    fireEvent.change(name, { target: { value: "Another title" } });
+    expect(screen.queryByText("Draft saved.")).not.toBeInTheDocument();
+  });
+
   it("saves choices and presets, then publishes", async () => {
     const call = vi.fn(async (method: string, params?: { fieldMap?: unknown }) =>
-      method === "templates/saveDraft" ? { ...draft, fieldMap: params?.fieldMap } : { templates: [] },
+      method === "templates/saveDraft" ? { ...draft, revision: 8, fieldMap: params?.fieldMap } : { templates: [] },
     );
     const onClose = vi.fn();
     render(
@@ -64,7 +128,8 @@ describe("TemplateEditor", () => {
     expect(saved.fieldMap.presets).toEqual([
       { name: "ITP 5 · 2.5, 2.6", values: { issuer: "Emin Dashdamirov" } },
     ]);
-    expect(call).toHaveBeenLastCalledWith("templates/publish", { versionId: "v" });
+    expect(saved).toMatchObject({ revision: 7 });
+    expect(call).toHaveBeenLastCalledWith("templates/publish", { versionId: "v", revision: 8 });
   });
 
   it("sets a field type and format, and clears lines and choices for a typed field", async () => {
@@ -119,7 +184,7 @@ describe("TemplateEditor", () => {
 
   it("renames with the discipline prefix and deletes for everyone", async () => {
     const call = vi.fn(async (method: string, params?: Record<string, unknown>) =>
-      method === "templates/saveDraft" ? { ...draft, code: params?.code, title: params?.title } : { templates: [] },
+      method === "templates/saveDraft" ? { ...draft, revision: 8, code: params?.code, title: params?.title } : { templates: [] },
     );
     const onClose = vi.fn();
     render(
@@ -148,7 +213,7 @@ describe("TemplateEditor", () => {
     const buttons = screen.getAllByRole("button", { name: /Delete template/ });
     fireEvent.click(buttons[buttons.length - 1]);
     await vi.waitFor(() =>
-      expect(call).toHaveBeenCalledWith("templates/archive", { code: "MEC-RFI-COVER" }),
+      expect(call).toHaveBeenCalledWith("templates/archive", { templateId: "t", versionId: "v", revision: 8 }),
     );
     expect(onClose).toHaveBeenCalled();
   });
@@ -254,6 +319,8 @@ describe("TemplateEditor", () => {
       expect(call).toHaveBeenCalledWith("templates/restoreVersion", {
         code: "RFI-COVER-ELE",
         versionId: "v1",
+        draftVersionId: "v",
+        revision: 7,
       }),
     );
     expect(await screen.findByText(/Draft v4/)).toBeInTheDocument();

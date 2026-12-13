@@ -254,9 +254,8 @@ export function EditablePlanTable({
         s={s}
       />
       {editor.bulkEnabled === true && (
-        <div
+        <fieldset
           className="bulk-editor"
-          role="group"
           aria-label={s.t("editor.bulk.title")}
         >
           <PlanSelectionBar
@@ -289,7 +288,7 @@ export function EditablePlanTable({
             onApply={applyBulk}
             s={s}
           />
-        </div>
+        </fieldset>
       )}
       <AdjustableDataRegion
         s={s}

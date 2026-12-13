@@ -210,7 +210,7 @@ export function TemplateCells({
     return (
       <>
         {sheets.length > 1 && (
-          <div className="category-filter-chips" role="group" aria-label={s.t("templates.cells.sheets")}>
+          <fieldset className="category-filter-chips" aria-label={s.t("templates.cells.sheets")}>
             {sheets.map((item, index) => (
               <button
                 key={item.name}
@@ -222,7 +222,7 @@ export function TemplateCells({
                 {item.name}
               </button>
             ))}
-          </div>
+          </fieldset>
         )}
         {sheets.length > 1 && (
           <label className="toggle-inline">
@@ -284,19 +284,20 @@ export function TemplateCells({
   const renderWord = () => {
     const tables = structure?.tables ?? [];
     if (tables.length === 0) return <p className="muted">{s.t("templates.cells.empty")}</p>;
+    // Word anchors are coordinates in an immutable template version.
     return tables.map((table, tableIndex) => (
-      <div key={tableIndex} className="cell-grid-scroll">
+      <div key={JSON.stringify([versionId, tableIndex])} className="cell-grid-scroll">
         {tables.length > 1 && <h3>{s.t("templates.cells.table", { n: tableIndex + 1 })}</h3>}
         {table.truncated && <p className="muted">{s.t("templates.cells.truncated")}</p>}
         <table className="cell-grid">
           <tbody>
             {table.rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
+              <tr key={JSON.stringify([tableIndex, rowIndex])}>
                 {row.cells.map((cell, cellIndex) => {
                   const anchor = { table: tableIndex, row: rowIndex, cell: cellIndex };
                   return (
                     <td
-                      key={cellIndex}
+                      key={JSON.stringify(anchor)}
                       colSpan={cell.colSpan}
                       className={cellClass(anchor, cell.problem !== null)}
                       title={cell.problem ? problemTitle(cell.problem) : undefined}

@@ -19,7 +19,7 @@ trusted command boundary and is the sole authority for authentication, operation
 schemas, plans, mutations, journals, cloud metadata, OCR, document processing,
 Office integration, and printing.
 
-Tesseract, PDF engines, Office, Outlook desktop COM, and operating-system print services remain native
+Tesseract, PDF engines, Office, and operating-system print services remain native
 dependencies where they are more reliable than reimplementation. Heavy adapters
 load only when a requested operation needs them. The application contains no
 embedded interpreter, secondary application runtime, or child-process IPC router.
@@ -233,7 +233,7 @@ the pinned directory or fails closed.
 - settings: `~/.docflow/settings.json`
 - journals: `~/.docflow/journal/`
 - recoverable trash: `~/.docflow/trash/`
-- print queue: `~/.docflow/print_queue.json`
+- Batch Print queues: `<app data dir>/print-queues/<queue-id>.json` unless `DOCFLOW_PRINT_QUEUE_DIR` overrides the directory
 - retired RFI work events: `~/.docflow/work-items/events/` (preserved, inactive)
 - scan checkpoints and audit: `~/.docflow/scan-index.sqlite3`
 - protocol-1 DTO casing/nullability remains compatible; retired operation IDs

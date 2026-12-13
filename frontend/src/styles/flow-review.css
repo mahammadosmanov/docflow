@@ -1,11 +1,13 @@
 .step-indicator {
+  padding: 0;
+  list-style: none;
   width: min(390px, calc(100% - 40px));
   height: 50px;
   margin: -5px auto 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
-.step-indicator > div {
+.step-indicator > li {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -14,7 +16,7 @@
   gap: 4px;
   color: var(--muted);
 }
-.step-indicator > div:not(:last-child)::after {
+.step-indicator > li:not(:last-child)::after {
   content: "";
   position: absolute;
   z-index: 0;
@@ -24,7 +26,7 @@
   height: 1px;
   background: var(--line);
 }
-.step-indicator > div.done::after {
+.step-indicator > li.done::after {
   background: var(--line-strong);
 }
 .step-indicator span {
@@ -291,7 +293,7 @@
 .warning-review-heading,
 .warning-review-heading > div,
 .warning-review-filters,
-.warning-review-list > div,
+.warning-review-list > li,
 .warning-review-list button {
   display: flex;
   align-items: center;
@@ -336,10 +338,13 @@
   width: min(260px, 26vw);
 }
 .warning-review-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: grid;
   gap: 5px;
 }
-.warning-review-list > div {
+.warning-review-list > li {
   justify-content: space-between;
   gap: 10px;
   padding: 7px 8px;
@@ -347,7 +352,7 @@
   border-radius: var(--radius-md);
   background: var(--surface);
 }
-.warning-review-list > div > div {
+.warning-review-list > li > div {
   min-width: 0;
   display: grid;
   gap: 1px;
@@ -362,7 +367,7 @@
 }
 .warning-review-list span,
 .warning-review > small,
-.warning-review-list p {
+.warning-review > p {
   font-size: var(--text-xs);
 }
 .warning-review-list button {
@@ -375,7 +380,7 @@
   background: transparent;
   font-size: var(--text-xs);
 }
-.warning-review-list p {
+.warning-review > p {
   margin: 0;
   padding: 8px;
 }

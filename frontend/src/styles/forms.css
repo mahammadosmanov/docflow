@@ -347,6 +347,8 @@ textarea:focus {
 }
 
 .segmented {
+  margin: 0;
+  border: 0;
   padding: 3px;
   display: grid;
   grid-auto-flow: column;

@@ -6,6 +6,19 @@ import { Modal } from "./Modal";
 describe("Modal", () => {
   afterEach(cleanup);
 
+  it("dismisses only direct presses on the dialog backdrop", () => {
+    const onClose = vi.fn();
+    render(
+      <Modal title="Preview" closeLabel="Close" onClose={onClose}>
+        <p>body</p>
+      </Modal>,
+    );
+    fireEvent.mouseDown(screen.getByText("body"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(screen.getByRole("dialog"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("names the dialog after its title", () => {
     render(
       <Modal title="Undo operation" closeLabel="Close" onClose={vi.fn()}>

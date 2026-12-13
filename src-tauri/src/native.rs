@@ -217,14 +217,17 @@ impl NativeBackend {
 
     pub(crate) fn replace_template_file(
         &self,
-        version_id: &str,
+        draft: &crate::templates::editor::DraftIdentity,
         file_name: &str,
         bytes: &[u8],
     ) -> Result<Value, BackendError> {
-        encode(
-            self.templates
-                .replace_file(version_id, file_name, bytes, now())?,
-        )
+        encode(self.templates.replace_file(
+            &draft.version_id,
+            draft.revision,
+            file_name,
+            bytes,
+            now(),
+        )?)
     }
 
     pub(crate) fn suggest_template_copies(
@@ -564,10 +567,7 @@ impl NativeBackend {
             }
             BackendMethod::TemplatesRestoreVersion => {
                 let request: crate::templates::editor::RestoreVersion = decode(params)?;
-                encode(
-                    self.templates
-                        .restore_version(&request.code, &request.version_id, now())?,
-                )
+                encode(self.templates.restore_version(&request, now())?)
             }
             BackendMethod::TemplatesCells => {
                 let request: TemplateVersionParams = decode(params)?;
@@ -578,12 +578,15 @@ impl NativeBackend {
                 encode(self.templates.edit_text(&request, now())?)
             }
             BackendMethod::TemplatesArchive => {
-                let request: TemplateCodeParams = decode(params)?;
-                encode(self.templates.archive(&request.code, now())?)
+                let request: crate::templates::editor::ArchiveTemplate = decode(params)?;
+                encode(self.templates.archive(&request, now())?)
             }
             BackendMethod::TemplatesPublish => {
-                let request: TemplateVersionParams = decode(params)?;
-                encode(self.templates.publish(&request.version_id, now())?)
+                let request: crate::templates::editor::DraftIdentity = decode(params)?;
+                encode(
+                    self.templates
+                        .publish(&request.version_id, request.revision, now())?,
+                )
             }
             _ => Err(BackendError::protocol(
                 "method is not owned by the Rust native backend",

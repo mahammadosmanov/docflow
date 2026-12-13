@@ -10,6 +10,7 @@ const s = makeStrings("en");
 
 const draft = {
   versionId: "v",
+  revision: 7,
   fileSha256: "initial",
   placeholders: [],
   fieldMap: { schema: 1, fileName: "{{rfiNo}}", fields: [], presets: [] },
@@ -31,7 +32,7 @@ describe("TemplateDocument", () => {
         ? { blocks: [{ part: "word/document.xml", index: 3, text: "Date: 07.11.2026" }] }
         : draft,
     );
-    const beforeEdit = vi.fn(async () => {});
+    const beforeEdit = vi.fn(async () => ({ ...draft, revision: 8 }));
     const onEdited = vi.fn();
     render(
       <TemplateDocument
@@ -60,6 +61,7 @@ describe("TemplateDocument", () => {
     expect(beforeEdit).toHaveBeenCalled();
     expect(call).toHaveBeenCalledWith("templates/editText", {
       versionId: "v",
+      revision: 8,
       part: "word/document.xml",
       index: 3,
       start: 6,

@@ -127,7 +127,8 @@
   font-style: italic;
 }
 .bulk-editor {
-  margin-bottom: 12px;
+  min-width: 0;
+  margin: 0 0 12px;
   padding: 10px;
   display: grid;
   gap: 9px;

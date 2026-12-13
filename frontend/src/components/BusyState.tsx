@@ -1,3 +1,4 @@
+import { keyed } from "../lib/keyed";
 import {
   Check,
   LoaderCircle,
@@ -46,9 +47,9 @@ export function BusyState({
       )}
       {progressTrail.length > 1 && (
         <ol className="progress-trail" aria-label={s.t("progress.stages")}>
-          {progressTrail.map((event, index) => (
+          {keyed(progressTrail, (event) => [event.phase]).map(({ item: event, key }, index) => (
             <li
-              key={`${event.phase}-${index}`}
+              key={key}
               className={index === progressTrail.length - 1 ? "current" : "done"}
             >
               {index === progressTrail.length - 1 ? (

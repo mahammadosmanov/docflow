@@ -16,6 +16,7 @@ import type {
   RfiPrintFindResult,
   ActivityLogExport,
   SupportBundlePreview,
+  TemplateArchiveRequest,
   TemplateDraft,
   TemplateStructure,
   CopySuggestion,
@@ -166,10 +167,11 @@ export interface FrontendCommandMap {
     { code: string; title: string; discipline: string; category: string },
     TemplateDraft | null
   >;
-  "templates/replaceFile": CommandSpec<{ versionId: string }, TemplateDraft | null>;
+  "templates/replaceFile": CommandSpec<{ versionId: string; revision: number }, TemplateDraft | null>;
   "templates/saveDraft": CommandSpec<
     {
       versionId: string;
+      revision: number;
       code: string;
       title: string;
       discipline: string;
@@ -180,8 +182,8 @@ export interface FrontendCommandMap {
     },
     TemplateDraft
   >;
-  "templates/publish": CommandSpec<{ versionId: string }, TemplateStatus>;
-  "templates/archive": CommandSpec<{ code: string }, TemplateStatus>;
+  "templates/publish": CommandSpec<{ versionId: string; revision: number }, TemplateStatus>;
+  "templates/archive": CommandSpec<TemplateArchiveRequest, TemplateStatus>;
   "templates/blocks": CommandSpec<
     { versionId: string },
     { blocks: { part: string; index: number; text: string }[] }
@@ -192,10 +194,14 @@ export interface FrontendCommandMap {
     { suggestions: CopySuggestion[] } | null
   >;
   "templates/versions": CommandSpec<{ code: string }, { versions: VersionSummary[] }>;
-  "templates/restoreVersion": CommandSpec<{ code: string; versionId: string }, TemplateDraft>;
+  "templates/restoreVersion": CommandSpec<
+    { code: string; versionId: string; draftVersionId: string; revision: number },
+    TemplateDraft
+  >;
   "templates/editText": CommandSpec<
     {
       versionId: string;
+      revision: number;
       part: string;
       index: number;
       start: number;
