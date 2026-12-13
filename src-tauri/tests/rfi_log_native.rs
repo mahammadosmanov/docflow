@@ -515,6 +515,126 @@ fn approved_xlsm_apply_preserves_package_and_undo_restores_exact_hash() {
 }
 
 #[test]
+fn multi_sheet_xlsm_undo_requires_an_intact_backup_across_restarts() {
+    let fixture = TempDir::new().unwrap();
+    let root = fixture.path().join("documents");
+    fs::create_dir(&root).unwrap();
+    let workbook = root.join("RFI Log.xlsm");
+    workbook_fixture(&workbook, true);
+    let original = fs::read(&workbook).unwrap();
+    let before = members(&workbook);
+    let mut input = values(&workbook);
+    input.insert("email_text".into(), json!(""));
+    input.insert("sheet_counts".into(), json!({"CIV": 1, "MEC": 2}));
+    let plan = preview(
+        &input,
+        jiff::civil::date(2026, 8, 25),
+        None,
+        |_| {},
+        || false,
+    )
+    .unwrap();
+    let backup = PathBuf::from(plan.steps[0].dst.as_ref().unwrap());
+    let restart =
+        || FilesystemAuthority::new(fixture.path().join("journal"), Duration::from_secs(300));
+    let authority = restart();
+    let cached = cache(&authority, &root, plan);
+    let result = authority.apply(&cached.plan_id, &caller()).unwrap();
+    assert_eq!(
+        (result.applied, result.failed),
+        (3, 0),
+        "{:?}",
+        result.errors
+    );
+    drop(authority);
+    assert_eq!(fs::read(&backup).unwrap(), original);
+    let after = members(&workbook);
+    assert!(before.keys().eq(after.keys()));
+    for (name, bytes) in &before {
+        if !matches!(
+            name.as_str(),
+            "xl/worksheets/sheet1.xml" | "xl/worksheets/sheet2.xml" | "xl/calcChain.xml"
+        ) {
+            assert_eq!(&after[name], bytes, "{name}");
+        }
+    }
+    let data = read_workbook(&workbook).unwrap();
+    let civ = data.sheet("CIV").unwrap();
+    let mec = data.sheet("MEC").unwrap();
+    assert_eq!(civ.value(11, 1), "AZE-SUN-INT-QMS-RFI-CIV-0008");
+    assert_eq!(mec.value(11, 1), "AZE-SUN-INT-QMS-RFI-MEC-0021");
+    assert_eq!(mec.value(12, 1), "AZE-SUN-INT-QMS-RFI-MEC-0022");
+    assert_eq!(civ.value(11, 16), "KEEP STATUS");
+    let xml = std::str::from_utf8(&after["xl/worksheets/sheet1.xml"]).unwrap();
+    // Only the duplicate-number validation is rewritten for grouped records.
+    assert!(xml.contains("OR(A10=&quot;&quot;,COUNTIF($A$10:A10,A10)=1,A10=A9)"));
+    assert!(xml.contains("INDIRECT(B10)"));
+
+    // A same-length change to the archive comment leaves a readable ZIP.
+    let applied = fs::read(&workbook).unwrap();
+    let mut altered = original.clone();
+    *altered.last_mut().unwrap() ^= 1;
+    fs::write(&backup, &altered).unwrap();
+    assert_eq!(members(&backup), before);
+    let id = &result.journal_id;
+    let restarted = restart();
+    let user = CallerIdentity::new("owner", "new-session");
+    let refused = restarted.undo(id, &user, None).unwrap();
+    assert_eq!((refused.applied, refused.failed), (0, 1));
+    let journal = restarted.journals().read(id).unwrap();
+    assert_eq!(journal.state, Some(JournalState::UndoPartial));
+    assert!(journal.undone_steps.is_empty());
+    assert_eq!(fs::read(&workbook).unwrap(), applied);
+    assert_eq!(fs::read(&backup).unwrap(), altered);
+    drop(restarted);
+
+    fs::write(&backup, &original).unwrap();
+    let restored = restart();
+    let undone = restored
+        .undo(id, &CallerIdentity::new("owner", "third-session"), None)
+        .unwrap();
+    assert_eq!(undone.failed, 0, "{:?}", undone.errors);
+    assert_eq!(
+        restored.journals().read(id).unwrap().state,
+        Some(JournalState::Undone)
+    );
+    assert_eq!(fs::read(&workbook).unwrap(), original);
+    assert!(!backup.exists());
+}
+
+#[test]
+fn same_length_workbook_drift_after_preview_refuses_backup_and_publication() {
+    let fixture = TempDir::new().unwrap();
+    let root = fixture.path().join("documents");
+    fs::create_dir(&root).unwrap();
+    let workbook = root.join("RFI Log.xlsx");
+    workbook_fixture(&workbook, false);
+    let authority =
+        FilesystemAuthority::new(fixture.path().join("journal"), Duration::from_secs(300));
+    let plan = preview(
+        &values(&workbook),
+        jiff::civil::date(2026, 8, 25),
+        None,
+        |_| {},
+        || false,
+    )
+    .unwrap();
+    let backup = PathBuf::from(plan.steps[0].dst.as_ref().unwrap());
+    let cached = cache(&authority, &root, plan);
+    let mut edited = fs::read(&workbook).unwrap();
+    *edited.last_mut().unwrap() ^= 1;
+    fs::write(&workbook, &edited).unwrap();
+    let result = authority.apply(&cached.plan_id, &caller()).unwrap();
+    assert_eq!((result.applied, result.failed), (0, 1));
+    assert_eq!(result.meta["effectState"], "no_effect_retryable");
+    let journal = authority.journals().read(&result.journal_id).unwrap();
+    assert!(journal.steps.is_empty());
+    assert!(journal.pending_step.is_none());
+    assert_eq!(fs::read(&workbook).unwrap(), edited);
+    assert!(!backup.exists());
+}
+
+#[test]
 fn collisions_cancellation_and_later_edits_fail_without_silent_overwrite() {
     let fixture = TempDir::new().unwrap();
     let root = fixture.path().join("documents");

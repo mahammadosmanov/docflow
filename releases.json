@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.3.0",
+  "currentVersion": "2.4.0",
   "releases": [
+    {
+      "version": "2.4.0",
+      "tag": "v2.4.0",
+      "date": "2026-12-13",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Check reliability evidence and require successful quality checks for the exact release commit"
+    },
     {
       "version": "2.3.0",
       "tag": "v2.3.0",
       "date": "2026-12-13",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Protect template drafts during saves and navigation"
     },
     {

@@ -5,6 +5,14 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.4.0 - 2026-12-13
+
+### Added
+
+- Require successful Quality evidence on the exact main commit before signing a tagged Windows build. Automated checks do not certify real Windows, Office, printer or OneDrive operation.
+- Validate the five native acceptance records against the installer checksum and version before manual review. No automatic approvals.
+- Test interrupted Apply, protected workbook recovery and Fast Scan grouping on synthetic transcripts. See `docs/OCR_BENCHMARK.md` for limits.
+
 ## 2.3.0 - 2026-12-13
 
 ### Added

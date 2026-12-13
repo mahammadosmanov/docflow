@@ -12,6 +12,9 @@
 5. Bootstrap, the exact nine-operation registry, settings, real image-only OCR,
    apply, journal, and undo are exercised beyond a process-start check.
 6. A release tag equals `v` plus exact canonical `VERSION`.
+   Wait for the main push's Quality run to pass before tagging. The Windows
+   workflow checks the exact commit again before signing. If evidence is
+   missing, rerun the release job after Quality passes; never move a tag.
 7. Existing destinations, source archives, and unrelated workbook package members
    are never overwritten.
 8. Source and package audits reject retired application runtimes, sidecars,

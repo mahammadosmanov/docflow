@@ -605,6 +605,28 @@ numbers and let the Passed decision rest on the reuse behaviour above.
 
 ---
 
+## Check the five records locally
+
+From the candidate tag checkout, run this read-only check. Supply the lowercase
+SHA-256 from the trusted release checksum, **not** a value copied from a record.
+
+    node tools/acceptance_evidence.mjs "<installer path>" <verified-sha256> "<test>\evidence"
+
+The CLI hashes the installer and checks each record against that hash and
+`VERSION`. Use UTF-8 and exactly `row-1.json`, `row-13.json`, `row-16.json`,
+`row-19.json` and `row-4.json`. Only `smoke.json` may accompany them as JSON;
+review it separately. Copy each gate name verbatim from the ledger. Use `n/a`
+for unused Office products, `[]` for unused printers and `""` for an unused
+note. Include every step once, even when `not-run`. Give each failed step one
+summary. For the permitted 13.18 skip, write "OneDrive is not used for these
+workbooks in daily work" in `note` only if true.
+
+Exit 1 means invalid or unreadable input. Exit 2 means complete records include
+Failed or Blocked. Exit 0 means all five **report** Passed, not approval. The
+CLI never edits the ledger or uploads data. Its privacy checks catch common
+patterns only. A reviewer must verify the native run, installer provenance,
+observations, skip reason and privacy before sharing or changing the ledger.
+
 ## Transferring a result into the ledger
 
 1. Check the record: `status` is Passed, Failed or Blocked; `candidateVersion` and
@@ -620,8 +642,8 @@ numbers and let the Passed decision rest on the reuse behaviour above.
    - **Evidence**: a GitHub Issue link, a release asset, or a short private
      reference such as "evidence record row-13, held locally". Add the one-line
      reason for Failed or Blocked. Never add a path or document content.
-3. The evidence record itself contains no private data, so it may be attached to
-   a GitHub Issue. The `smoke.json` from gate 1 contains an installer file name
+3. Attach a record to a GitHub Issue only after confirming it contains no
+   private data. The `smoke.json` from gate 1 contains an installer file name
    and hashes only. Do not attach the PowerShell output of `Get-Snapshot`, the
    support bundle without reading it, or any screenshot of a workbook, a scan or
    a mail.

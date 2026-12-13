@@ -12,6 +12,7 @@ on:
       - "v*.*.*"
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -47,6 +48,20 @@ jobs:
         with:
           toolchain: "1.97.1"
           components: rustfmt, clippy
+
+      - name: Verify Quality on the exact release commit
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $runs = gh run list --workflow quality.yml --branch main --event push --commit $env:GITHUB_SHA --limit 1 --json headSha,status,conclusion,databaseId
+          if ($LASTEXITCODE -ne 0) { throw "Quality lookup failed." }
+          $run = $runs | ConvertFrom-Json
+          if (-not $run -or $run.headSha -cne $env:GITHUB_SHA -or $run.status -ne "completed" -or $run.conclusion -ne "success") {
+            throw "Quality must pass on main for this exact commit before release."
+          }
+          "Quality run $($run.databaseId) passed on $env:GITHUB_SHA." >> $env:GITHUB_STEP_SUMMARY
 
       - name: Require the release signing configuration
         shell: pwsh

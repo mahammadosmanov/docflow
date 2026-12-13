@@ -146,6 +146,113 @@ fn workbook_output_sync_uses_a_writable_handle_for_windows() {
     assert!(!workbook_update.contains("File::open(&output)"));
 }
 
+#[cfg(unix)]
+#[test]
+fn process_exit_between_move_intent_and_effect_preserves_committed_prefix() {
+    use crate::journal::RecoveryDisposition;
+    const CHILD: &str = "DOCFLOW_TEST_EXIT_BEFORE_SECOND_MOVE";
+    const INTERRUPTED: i32 = 73;
+    if let Some(path) = std::env::var_os(CHILD) {
+        let base = PathBuf::from(path);
+        let root = base.join("documents");
+        fs::create_dir(&root).unwrap();
+        let authority = FilesystemAuthority::new(base.join("journal"), Duration::from_secs(300));
+        let scope = GrantScope::new("owner", "session", "request", "op.test");
+        let grant = authority
+            .issue_grant(&scope, &root, GrantAccess::ReadWrite)
+            .unwrap();
+        let steps = ["first", "second"].map(|name| {
+            let source = root.join(name);
+            fs::write(&source, name).unwrap();
+            Step {
+                kind: StepKind::Move,
+                src: Some(source.to_string_lossy().into_owned()),
+                dst: Some(
+                    root.join(format!("{name}.moved"))
+                        .to_string_lossy()
+                        .into_owned(),
+                ),
+                note_key: None,
+                meta: JsonObject::new(),
+            }
+        });
+        let plan = authority
+            .cache_plan(
+                BackendOrigin::Rust,
+                PlanBinding::new("owner", "session", "op.test", vec![grant.grant_id]),
+                Plan {
+                    plan_id: String::new(),
+                    op_id: "op.test".into(),
+                    steps: steps.into(),
+                    warnings: vec![],
+                    meta: JsonObject::new(),
+                },
+            )
+            .unwrap();
+        authority
+            .apply_with_progress(
+                &plan.plan_id,
+                &CallerIdentity::new("owner", "session"),
+                |event| {
+                    if event.done == 1 {
+                        // Exit without unwinding, after the next write-ahead record reaches disk.
+                        authority
+                            .inject_before_capability_effect(|| std::process::exit(INTERRUPTED));
+                    }
+                },
+            )
+            .unwrap();
+        panic!("second move ran without the interruption hook");
+    }
+
+    let fixture = tempfile::tempdir().unwrap();
+    let base = fixture.path().canonicalize().unwrap();
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "fs_ops::tests::process_exit_between_move_intent_and_effect_preserves_committed_prefix",
+        ])
+        .env(CHILD, &base)
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(INTERRUPTED));
+    let root = base.join("documents");
+    let restarted = FilesystemAuthority::new(base.join("journal"), Duration::from_secs(300));
+    let entries = restarted.journals().recover_pending().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].disposition, RecoveryDisposition::NoEffect);
+    let id = &entries[0].journal_id;
+    let record = restarted.journals().read(id).unwrap();
+    assert_eq!(record.state, Some(JournalState::Applying));
+    assert_eq!(record.steps.len(), 1);
+    assert_eq!(record.steps[0].kind, StepKind::Move);
+    assert_eq!(
+        Path::new(record.steps[0].dst.as_ref().unwrap()),
+        root.join("first.moved")
+    );
+    let pending = record.pending_step.unwrap();
+    assert_eq!(pending.kind, StepKind::Move);
+    assert_eq!(
+        Path::new(pending.dst.as_ref().unwrap()),
+        root.join("second.moved")
+    );
+    // A collision after restart invalidates the observation, not the durable intent.
+    fs::write(root.join("second.moved"), b"external").unwrap();
+    let again = restarted.journals().recover_pending().unwrap();
+    assert_eq!(again.len(), 1);
+    assert_eq!(&again[0].journal_id, id);
+    assert_eq!(again[0].disposition, RecoveryDisposition::OutcomeUnknown);
+    assert!(
+        restarted
+            .undo(id, &CallerIdentity::new("owner", "new"), None)
+            .is_err()
+    );
+    assert!(!root.join("first").exists());
+    assert_eq!(fs::read(root.join("first.moved")).unwrap(), b"first");
+    assert_eq!(fs::read(root.join("second")).unwrap(), b"second");
+    assert_eq!(fs::read(root.join("second.moved")).unwrap(), b"external");
+}
+
 #[test]
 fn a_fault_after_a_move_effect_keeps_the_pending_step_for_recovery() {
     let fixture = tempfile::TempDir::new().unwrap();
@@ -188,11 +295,26 @@ fn a_fault_after_a_move_effect_keeps_the_pending_step_for_recovery() {
 
     assert_eq!(result.meta["effectState"], "outcome_unknown");
     assert!(!source.exists());
-    assert_eq!(fs::read(destination).unwrap(), b"PDF");
+    assert_eq!(fs::read(&destination).unwrap(), b"PDF");
     let journal = authority.journals().read(&result.journal_id).unwrap();
     assert_eq!(journal.state, Some(JournalState::RecoveryRequired));
     assert_eq!(journal.steps.len(), 0);
     assert_eq!(journal.pending_step.unwrap().kind, StepKind::Move);
+    drop(authority);
+
+    let restarted =
+        FilesystemAuthority::new(fixture.path().join("journal"), Duration::from_secs(300));
+    let entries = restarted.journals().recover_pending().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].journal_id, result.journal_id);
+    assert_eq!(
+        entries[0].disposition,
+        crate::journal::RecoveryDisposition::OutcomeUnknown
+    );
+    let user = CallerIdentity::new("owner", "restarted");
+    assert!(restarted.undo(&result.journal_id, &user, None).is_err());
+    assert!(!source.exists());
+    assert_eq!(fs::read(&destination).unwrap(), b"PDF");
 }
 
 #[cfg(not(windows))]

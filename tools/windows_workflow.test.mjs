@@ -6,6 +6,18 @@ import test from "node:test";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
+test("a release tag requires successful main Quality evidence before signing", () => {
+  const source = readFileSync(resolve(root, ".github/workflows/windows-release.yml"), "utf8");
+  const beforeSigning = source.split("- name: Require the release signing configuration")[0];
+  assert.ok(beforeSigning.includes("actions: read"));
+  assert.ok(beforeSigning.includes("if: github.ref_type == 'tag'"));
+  assert.ok(beforeSigning.includes("gh run list --workflow quality.yml --branch main --event push --commit $env:GITHUB_SHA"));
+  assert.ok(beforeSigning.includes('$run.headSha -cne $env:GITHUB_SHA'));
+  assert.ok(beforeSigning.includes('$run.status -ne "completed"'));
+  assert.ok(beforeSigning.includes('$run.conclusion -ne "success"'));
+  assert.ok(beforeSigning.includes('throw "Quality'));
+});
+
 test("Windows installer smoke launches the installed GUI before package verification", () => {
   const source = readFileSync(resolve(root, "tools/smoke_windows_installer.ps1"), "utf8");
 
