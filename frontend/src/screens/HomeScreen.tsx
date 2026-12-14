@@ -47,6 +47,7 @@ import {
   Route,
 } from "../helpers";
 import { getOperationCategory, type OperationCategory } from "../lib/operationCategory";
+import { PdfInspector } from "./PdfInspector";
 
 function getOperationIcon(id: string) {
   switch (id) {
@@ -292,6 +293,7 @@ export function HomeScreen({
           s={s}
           onOpen={() => navigate({ name: "recovery" })}
         />
+        <PdfInspector bridge={bridge} s={s} />
         {primaryScan && promotePrimaryScan && (
           <button
             type="button"

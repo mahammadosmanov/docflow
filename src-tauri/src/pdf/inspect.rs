@@ -1,7 +1,27 @@
 use super::*;
+use std::io::{Read, Seek, SeekFrom};
 
 pub fn inspect(path: &Path) -> Result<PdfInspection, PdfError> {
     ParsedPdf::load(path)?.inspect()
+}
+
+pub(crate) fn inspect_file(file: &mut fs::File) -> Result<PdfInspection, PdfError> {
+    let metadata = file
+        .metadata()
+        .map_err(|error| PdfError::new(format!("PDF metadata failed: {error}")))?;
+    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_PDF_BYTES {
+        return Err(PdfError::new("PDF file type or size is unsupported"));
+    }
+    file.seek(SeekFrom::Start(0))
+        .map_err(|error| PdfError::new(format!("PDF read failed: {error}")))?;
+    let mut bytes = Vec::with_capacity(metadata.len() as usize);
+    file.take(MAX_PDF_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|error| PdfError::new(format!("PDF read failed: {error}")))?;
+    if bytes.is_empty() || bytes.len() as u64 > MAX_PDF_BYTES {
+        return Err(PdfError::new("PDF file type or size is unsupported"));
+    }
+    ParsedPdf::parse(bytes)?.inspect()
 }
 
 pub fn replace_first_page_incremental(

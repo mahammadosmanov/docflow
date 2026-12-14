@@ -5,6 +5,7 @@ import type {
   Bootstrap,
   HistoryPayload,
   OperationResult,
+  PdfInspectionResult,
   OperationPreset,
   PathSelection,
   Plan,
@@ -13,6 +14,7 @@ import type {
   RecoveryPayload,
   ReviewDecision,
   ReviewItem,
+  RfiDashboardResult,
   RfiPrintFindResult,
   ActivityLogExport,
   SupportBundlePreview,
@@ -148,8 +150,10 @@ export interface FrontendCommandMap {
     { opId: string; paramName: string; fromDrop?: boolean },
     PathSelection[]
   >;
+  "pdf/inspect": CommandSpec<{ selectionId: string; range: string }, PdfInspectionResult>;
   "paths/reveal": CommandSpec<{ selectionId: string }, Ok>;
   "recovery/list": CommandSpec<NoParams, RecoveryPayload>;
+  "rfi/dashboard": CommandSpec<{ selectionId: string }, RfiDashboardResult>;
   "rfi/printFind": CommandSpec<
     {
       root: PathSelection;
@@ -253,7 +257,9 @@ export const FRONTEND_METHODS = [
   "engine/undo",
   "history/list",
   "paths/select",
+  "pdf/inspect",
   "paths/reveal",
+  "rfi/dashboard",
   "rfi/printFind",
   "recovery/list",
   "templates/status",

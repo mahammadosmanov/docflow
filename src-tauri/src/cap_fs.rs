@@ -78,6 +78,13 @@ pub(crate) enum DirectoryAccess {
     ReadWrite,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum EntryKind {
+    File,
+    Directory,
+    Other,
+}
+
 impl CapabilityRoot {
     pub(crate) fn open(canonical: &Path) -> io::Result<Self> {
         Self::open_with_access(canonical, DirectoryAccess::ReadWrite)
@@ -248,6 +255,11 @@ impl AuthorizedPath {
             }
             Err(error) => Err(CapabilityEffectError::no_effect(error)),
         }
+    }
+
+    pub(crate) fn bounded_entries(&self, limit: usize) -> io::Result<Vec<(OsString, EntryKind)>> {
+        self.open_directory_no_follow()?
+            .entries(limit, |name, kind| (name, kind))
     }
 
     fn open_directory_no_follow(&self) -> io::Result<PlatformDirectory> {

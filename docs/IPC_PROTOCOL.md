@@ -25,6 +25,19 @@ Windows startup remains a bounded boolean preference. Approved users can read
 and explicitly edit Follow Up exceptions through `settings/followUpExceptions`
 and `settings/changeFollowUpException`. Preview never changes the shared list.
 
+`rfi/dashboard` accepts `{selectionId}` for a selected folder and returns a
+read-only evidence inventory. It scans at most 10,000 entries, 12 directory
+levels, and 1,000 supported documents. SHA-256 comparison skips empty files,
+files over 32 MiB, and files beyond a 256 MiB total hash budget. Labels reflect
+folder and file names; they do not verify signatures or delivery. Partial
+results mark skipped or unverified evidence.
+
+`pdf/inspect` accepts `{selectionId,range}` for a selected `pdf.inspect` file.
+It reads PDFs up to 512 MiB and returns page count, encrypted status, range
+validity, and rotations for at most the first 100 pages. The range is optional;
+an empty range returns no range status. Encrypted PDFs have no range status.
+Both commands are read-only and do not create or modify files.
+
 Outlook Reply All, the three status-sync workflows, Action Queue, and unattended
 replica publication have no active command routes. Existing journal recovery
 and the independent Batch Print queue remain supported.

@@ -6,7 +6,7 @@ DocFlow is a desktop document-automation application for repetitive, high-risk
 RFI, PDF, Excel, and printing workflows. It is designed for operators who need
 speed without allowing silent document loss or misclassification.
 
-Current product version: **2.6.0**. `VERSION` is authoritative.
+Current product version: **2.7.0**. `VERSION` is authoritative.
 
 ## Problem
 
@@ -84,6 +84,10 @@ workbook behavior, print batches kept in order, and every change recoverable.
 | History and undo | Audit and reverse completed work | Local journal is authoritative; cloud is optional |
 | Access control | Sign in, approve users, administer access | Supabase RLS is the server-side authority |
 | Support diagnostics | Preview, copy, or download a redacted local bundle including latest pathless print-queue evidence | Bounded Rust DTO, recursive redaction, no upload, document path, or user-file scan |
+| RFI dashboard | Review evidence inventory from a user-selected folder | Read-only scan, bounded to 10,000 entries, 12 levels, and 1,000 documents; SHA-256 checks only nonempty files up to 32 MiB each and 256 MiB total. Results do not establish native acceptance |
+| Plan and template review | Search issues in the Plan shown before approval, inspect exact planned workbook cell values, and compare draft metadata with the last synced template summary | Workbook preview shows at most 1,000 cell changes; it does not approve or change the Plan or files. Apply still requires separate explicit approval. Template comparison covers shared metadata only, not individual fields, presets, placeholders, or document contents. Neither view proves publication or native acceptance |
+
+| PDF inspector | Inspect metadata from a user-selected PDF | Read-only `pdf/inspect {selectionId,range}`; files up to 512 MiB; reports page count, encryption, optional range validity, and rotations for at most 100 pages. Does not display PDF content or modify files |
 
 ## Non-goals
 

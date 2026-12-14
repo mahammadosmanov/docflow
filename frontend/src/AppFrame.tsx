@@ -2,6 +2,7 @@ import {
   FileCheck2,
   Files,
   History,
+  LayoutDashboard,
   LibraryBig,
   LoaderCircle,
   RotateCcw,
@@ -92,6 +93,17 @@ export function AppFrame({
             >
               <Files aria-hidden="true" />
               <span>{s.t("home.title")}</span>
+            </button>
+            <button
+              type="button"
+              className={`app-nav-item ${routeName === "rfiDashboard" ? "active" : ""}`}
+              aria-label={s.t("nav.rfiDashboard")}
+              title={s.t("nav.rfiDashboard")}
+              aria-current={routeName === "rfiDashboard" ? "page" : undefined}
+              onClick={() => navigate({ name: "rfiDashboard" })}
+            >
+              <LayoutDashboard aria-hidden="true" />
+              <span>{s.t("nav.rfiDashboard")}</span>
             </button>
             <button
               type="button"

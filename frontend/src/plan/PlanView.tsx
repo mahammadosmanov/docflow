@@ -35,9 +35,7 @@ import {
   PlanImpactSummary,
   ScanIndexSummary,
 } from "./PlanSummaries";
-import {
-  PlanWarnings,
-} from "./PlanWarnings";
+import { PlanIssues } from "./PlanIssues";
 import {
   SignedStageNavigator,
   SignedWarningReviewSummary,
@@ -103,12 +101,6 @@ export function PlanView({
   const isScanEditor = editor?.kind === "rfiScan";
   const shouldUpdatePreview = isScanEditor && editorDirty;
   const replyPreview = outlookReplyPreview(plan.meta?.replyPreview);
-  const focusableWarningCodes =
-    plan.opId === "rfi.stage_signed_first_pages"
-      ? (editorRows ?? [])
-          .map((row) => (typeof row.code === "string" ? row.code : ""))
-          .filter(Boolean)
-      : [];
   const signedStage = plan.opId === "rfi.stage_signed_first_pages";
   return (
     <div className="flow-layout" ref={focusRef} tabIndex={-1}>
@@ -122,13 +114,19 @@ export function PlanView({
           </div>
         )}
         <ScanIndexSummary plan={plan} s={s} />
+        <PlanIssues
+          key={plan.planId}
+          plan={plan}
+          editor={editor}
+          rows={editorRows}
+          canFocus={Boolean(onEditorRowsChange)}
+          onCompare={setWarningFocusCode}
+          s={s}
+        />
         {editor && editorRows && onEditorRowsChange ? (
           <>
             {signedStage && (
               <SignedStageNavigator plan={plan} rows={editorRows} s={s} />
-            )}
-            {!signedStage && plan.warnings.length > 0 && (
-              <PlanWarnings warnings={plan.warnings} focusableCodes={[]} s={s} />
             )}
             <WorkbookChangePreview plan={plan} s={s} />
             {replyPreview && <OutlookReplyPreview preview={replyPreview} s={s} />}
@@ -150,14 +148,6 @@ export function PlanView({
                   s={s}
                 />
                 <SignedWarningReviewSummary plan={plan} s={s} />
-                {plan.warnings.length > 0 && (
-                  <PlanWarnings
-                    warnings={plan.warnings}
-                    focusableCodes={focusableWarningCodes}
-                    onFocusCode={setWarningFocusCode}
-                    s={s}
-                  />
-                )}
               </>
             ) : (
               <EditablePlanTable
@@ -174,13 +164,6 @@ export function PlanView({
           </>
         ) : (
           <>
-            {plan.warnings.length > 0 && (
-              <PlanWarnings
-                warnings={plan.warnings}
-                focusableCodes={[]}
-                s={s}
-              />
-            )}
             <WorkbookChangePreview plan={plan} s={s} />
             {replyPreview && <OutlookReplyPreview preview={replyPreview} s={s} />}
             <section className="plan-section">

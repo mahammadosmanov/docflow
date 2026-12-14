@@ -1,0 +1,37 @@
+.plan-issues {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.plan-issues .warning-review-heading,
+.plan-issues .warning-review-filters,
+.plan-issues .warning-review-list > li,
+.plan-issues > [role="status"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.plan-issues .warning-review-filters {
+  min-width: 0;
+  flex: 1 1 360px;
+  justify-content: end;
+}
+.plan-issues .warning-review-filters :is(input, select) {
+  min-width: 0;
+  flex: 1 1 145px;
+  max-width: 100%;
+}
+.plan-issues > [role="status"] {
+  font-size: var(--text-xs);
+}
+.plan-issues .warning-review-list > li > div {
+  flex: 1 1 220px;
+  white-space: pre-wrap;
+}
+.plan-issues .warning-review-list button {
+  max-width: 100%;
+  white-space: normal;
+}
+.plan-issues :focus-visible {
+  outline: var(--focus-ring);
+}

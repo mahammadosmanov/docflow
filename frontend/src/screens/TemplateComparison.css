@@ -1,0 +1,48 @@
+.modal:has(.template-comparison) {
+  width: min(100%, 720px);
+}
+.template-comparison {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.template-comparison table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.template-comparison caption,
+.template-comparison summary {
+  text-align: left;
+  font-weight: 600;
+  padding-block: 6px;
+}
+.template-comparison summary {
+  cursor: pointer;
+}
+.template-comparison th,
+.template-comparison td {
+  text-align: start;
+  vertical-align: top;
+  border: 1px solid var(--line);
+  padding: 6px;
+  white-space: pre-wrap;
+}
+.template-comparison thead {
+  background: var(--surface-2);
+}
+.template-comparison strong {
+  display: block;
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: 5px;
+  font-size: var(--text-xs);
+}
+.template-comparison dl > div {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  padding-block: 4px;
+}
+.template-comparison dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}

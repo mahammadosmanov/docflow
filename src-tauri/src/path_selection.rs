@@ -52,6 +52,8 @@ pub(crate) struct PathSelection {
 #[derive(Clone)]
 struct StoredSelection {
     path: PathBuf,
+    dashboard: Option<crate::cap_fs::CapabilityRoot>,
+    pdf_identity: Option<crate::journal::FilesystemObjectIdentity>,
     caller: CallerIdentity,
     operation_id: String,
     parameter_name: String,
@@ -81,6 +83,20 @@ impl PathSelectionStore {
         kind: SelectionKind,
     ) -> Result<PathSelection, BackendError> {
         validate_scope(operation_id, parameter_name)?;
+        let dashboard = (operation_id, parameter_name, kind)
+            == ("rfi.dashboard", "root", SelectionKind::Folder);
+        let pdf_inspect =
+            (operation_id, parameter_name, kind) == ("pdf.inspect", "source", SelectionKind::File);
+        if pdf_inspect
+            && !fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+        {
+            return Err(BackendError::path_invalid("invalid selected PDF file"));
+        }
+        if dashboard
+            && !fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir() && !meta.is_symlink())
+        {
+            return Err(BackendError::path_invalid("invalid dashboard directory"));
+        }
         let path = fs::canonicalize(path)
             .map_err(|_| BackendError::path_invalid("selected path does not exist"))?;
         let metadata = fs::symlink_metadata(&path)
@@ -94,9 +110,24 @@ impl PathSelectionStore {
                 "selected path has the wrong kind",
             ));
         }
+        let pdf_identity = if pdf_inspect {
+            Some(pdf_file_identity(&path)?)
+        } else {
+            None
+        };
 
         let selection_id = Uuid::new_v4().to_string();
         let selection = StoredSelection {
+            dashboard: dashboard
+                .then(|| {
+                    crate::cap_fs::CapabilityRoot::open_with_access(
+                        &path,
+                        crate::cap_fs::DirectoryAccess::ReadOnly,
+                    )
+                })
+                .transpose()
+                .map_err(|_| BackendError::path_invalid("dashboard root unavailable"))?,
+            pdf_identity,
             path: path.clone(),
             caller: caller.clone(),
             operation_id: operation_id.to_string(),
@@ -106,7 +137,10 @@ impl PathSelectionStore {
         };
         let mut selections = lock(&self.selections);
         let now = SystemTime::now();
-        selections.retain(|_, value| !expired(value.created_at, now, self.ttl));
+        selections.retain(|_, value| {
+            !expired(value.created_at, now, self.ttl)
+                && !(dashboard && value.dashboard.is_some() && value.caller == *caller)
+        });
         selections.insert(selection_id.clone(), selection);
         Ok(PathSelection {
             selection_id,
@@ -136,6 +170,59 @@ impl PathSelectionStore {
         )
     }
 
+    pub(crate) fn resolve_pdf(
+        &self,
+        selection_id: &str,
+        caller: &CallerIdentity,
+    ) -> Result<PathBuf, BackendError> {
+        let selection = self.resolve_stored(selection_id, caller)?;
+        if selection.operation_id != "pdf.inspect"
+            || selection.parameter_name != "source"
+            || selection.kind != SelectionKind::File
+        {
+            return Err(BackendError::path_grant_scope_mismatch());
+        }
+        validate_pdf_identity(&selection.path, selection.pdf_identity.as_ref())?;
+        Ok(selection.path)
+    }
+
+    pub(crate) fn open_pdf(
+        &self,
+        selection_id: &str,
+        caller: &CallerIdentity,
+    ) -> Result<fs::File, BackendError> {
+        let selection = self.resolve_stored(selection_id, caller)?;
+        if selection.operation_id != "pdf.inspect"
+            || selection.parameter_name != "source"
+            || selection.kind != SelectionKind::File
+        {
+            return Err(BackendError::path_grant_scope_mismatch());
+        }
+        let expected = selection
+            .pdf_identity
+            .ok_or_else(|| BackendError::path_invalid("selected PDF changed"))?;
+        let parent = selection
+            .path
+            .parent()
+            .ok_or_else(|| BackendError::path_invalid("selected PDF has no parent"))?;
+        let root = crate::cap_fs::CapabilityRoot::open_with_access(
+            parent,
+            crate::cap_fs::DirectoryAccess::ReadOnly,
+        )
+        .map_err(|_| BackendError::path_invalid("selected PDF parent is unavailable"))?;
+        let mut file = root
+            .authorize(&selection.path)
+            .and_then(|authorized| authorized.with_expected_identity(expected.clone()).anchor())
+            .and_then(|anchored| anchored.open_read())
+            .map_err(|_| BackendError::path_invalid("selected PDF changed"))?;
+        if !matches!(crate::cap_fs::file_identity(&file), Ok(identity) if identity == expected) {
+            return Err(BackendError::path_invalid("selected PDF changed"));
+        }
+        std::io::Seek::seek(&mut file, std::io::SeekFrom::Start(0))
+            .map_err(|_| BackendError::path_invalid("selected PDF cannot be read"))?;
+        Ok(file)
+    }
+
     pub(crate) fn resolve_id(
         &self,
         selection_id: &str,
@@ -152,6 +239,16 @@ impl PathSelectionStore {
             return Err(BackendError::path_grant_scope_mismatch());
         }
         Ok(selection.path)
+    }
+
+    pub(crate) fn dashboard_root(
+        &self,
+        id: &str,
+        caller: &CallerIdentity,
+    ) -> Result<crate::cap_fs::CapabilityRoot, BackendError> {
+        self.resolve_stored(id, caller)?
+            .dashboard
+            .ok_or_else(BackendError::path_grant_scope_mismatch)
     }
 
     pub(crate) fn resolve_scope(
@@ -199,6 +296,38 @@ impl PathSelectionStore {
         }
         Ok(selection)
     }
+}
+
+fn pdf_file_identity(
+    path: &Path,
+) -> Result<crate::journal::FilesystemObjectIdentity, BackendError> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| BackendError::path_invalid("selected PDF has no parent"))?;
+    let root = crate::cap_fs::CapabilityRoot::open_with_access(
+        parent,
+        crate::cap_fs::DirectoryAccess::ReadOnly,
+    )
+    .map_err(|_| BackendError::path_invalid("selected PDF parent is unavailable"))?;
+    root.authorize(path)
+        .and_then(|authorized| authorized.anchor())
+        .and_then(|anchored| anchored.identity())
+        .map_err(|_| BackendError::path_invalid("selected PDF cannot be securely opened"))
+}
+
+fn validate_pdf_identity(
+    path: &Path,
+    expected: Option<&crate::journal::FilesystemObjectIdentity>,
+) -> Result<(), BackendError> {
+    if !fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+        || !fs::canonicalize(path).is_ok_and(|canonical| canonical == path)
+        || expected.is_none_or(|expected| {
+            !pdf_file_identity(path).is_ok_and(|identity| identity == *expected)
+        })
+    {
+        return Err(BackendError::path_invalid("selected PDF changed"));
+    }
+    Ok(())
 }
 
 fn validate_scope(operation_id: &str, parameter_name: &str) -> Result<(), BackendError> {
@@ -284,6 +413,51 @@ mod tests {
             fs::canonicalize(selected).unwrap(),
             fs::canonicalize(sibling).unwrap()
         );
+    }
+
+    #[test]
+    fn pdf_selection_rejects_symlinks_and_file_substitution() {
+        let temporary = tempfile::tempdir().unwrap();
+        let selected = temporary.path().join("selected.pdf");
+        fs::write(&selected, b"selected").unwrap();
+        let caller = CallerIdentity::new("owner", "session");
+        let store = PathSelectionStore::new(Duration::from_secs(60));
+        let grant = store
+            .issue(
+                &caller,
+                "pdf.inspect",
+                "source",
+                &selected,
+                SelectionKind::File,
+            )
+            .unwrap();
+        assert_eq!(
+            store.resolve_pdf(&grant.selection_id, &caller).unwrap(),
+            fs::canonicalize(&selected).unwrap()
+        );
+
+        let replacement = temporary.path().join("replacement.pdf");
+        fs::write(&replacement, b"replacement").unwrap();
+        fs::remove_file(&selected).unwrap();
+        fs::rename(&replacement, &selected).unwrap();
+        assert!(store.resolve_pdf(&grant.selection_id, &caller).is_err());
+
+        #[cfg(unix)]
+        {
+            let symlink = temporary.path().join("linked.pdf");
+            std::os::unix::fs::symlink(&selected, &symlink).unwrap();
+            assert!(
+                store
+                    .issue(
+                        &caller,
+                        "pdf.inspect",
+                        "source",
+                        &symlink,
+                        SelectionKind::File,
+                    )
+                    .is_err()
+            );
+        }
     }
 
     #[test]

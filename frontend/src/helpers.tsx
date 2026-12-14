@@ -17,6 +17,7 @@ export type Route =
       initialPlan?: Plan;
     }
   | { name: "review"; destination: PathSelection }
+  | { name: "rfiDashboard" }
   | { name: "recovery" }
   | { name: "history" }
   | { name: "templates" }

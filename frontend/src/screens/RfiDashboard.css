@@ -1,0 +1,48 @@
+.rfi-dashboard {
+  overflow-wrap: anywhere;
+}
+.rfi-dashboard .page-heading,
+.rfi-dashboard .rfi-controls,
+.rfi-dashboard label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.rfi-dashboard .page-heading > div {
+  flex: 1 1 28rem;
+}
+.rfi-dashboard .rfi-controls {
+  margin-block: 12px;
+  justify-content: space-between;
+}
+.rfi-dashboard input[type="search"] {
+  max-width: 100%;
+  min-width: 0;
+}
+.rfi-dashboard .rfi-evidence {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 0 16px 12px;
+  margin-block: 12px;
+}
+.rfi-dashboard h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.rfi-dashboard dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px;
+  font-size: var(--text-sm);
+}
+.rfi-dashboard dd {
+  font-weight: 600;
+  margin: 4px 0;
+}
+.rfi-dashboard summary {
+  cursor: pointer;
+}
+.rfi-dashboard li {
+  margin-block: 6px;
+}

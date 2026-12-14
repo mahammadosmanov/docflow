@@ -54,6 +54,14 @@ impl PlatformDirectory {
     }
 
     pub(super) fn entry_names(&self) -> io::Result<Vec<OsString>> {
+        self.entries(usize::MAX, |name, _| name)
+    }
+
+    pub(super) fn entries<T>(
+        &self,
+        limit: usize,
+        map: impl Fn(OsString, EntryKind) -> T,
+    ) -> io::Result<Vec<T>> {
         use std::{
             mem::{offset_of, size_of},
             os::windows::{ffi::OsStringExt, io::AsRawHandle},
@@ -125,7 +133,20 @@ impl PlatformDirectory {
                     unsafe { std::slice::from_raw_parts(entry.FileName.as_ptr(), name_len) };
                 let name = OsString::from_wide(name_units);
                 if name != OsStr::new(".") && name != OsStr::new("..") {
-                    names.push(name);
+                    use windows_sys::Win32::Storage::FileSystem::{
+                        FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
+                    };
+                    let kind = if entry.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+                        EntryKind::Other
+                    } else if entry.FileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0 {
+                        EntryKind::Directory
+                    } else {
+                        EntryKind::File
+                    };
+                    names.push(map(name, kind));
+                    if names.len() >= limit {
+                        return Ok(names);
+                    }
                 }
                 if entry.NextEntryOffset == 0 {
                     break;

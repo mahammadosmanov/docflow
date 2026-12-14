@@ -80,6 +80,10 @@ pub(crate) enum BackendMethod {
     PathsReveal,
     #[serde(rename = "recovery/list")]
     RecoveryList,
+    #[serde(rename = "rfi/dashboard")]
+    RfiDashboard,
+    #[serde(rename = "pdf/inspect")]
+    PdfInspect,
     #[serde(rename = "rfi/printFind")]
     RfiPrintFind,
     #[serde(rename = "templates/status")]
@@ -120,7 +124,7 @@ pub(crate) enum MethodOwner {
 }
 
 impl BackendMethod {
-    pub(crate) const ALL: [Self; 55] = [
+    pub(crate) const ALL: [Self; 57] = [
         Self::AppBootstrap,
         Self::UpdateCheck,
         Self::UpdateInstall,
@@ -160,6 +164,8 @@ impl BackendMethod {
         Self::PathsSelect,
         Self::PathsReveal,
         Self::RecoveryList,
+        Self::RfiDashboard,
+        Self::PdfInspect,
         Self::RfiPrintFind,
         Self::TemplatesStatus,
         Self::TemplatesSync,
@@ -222,6 +228,8 @@ impl BackendMethod {
             Self::HistoryList => "history/list",
             Self::PathsSelect => "paths/select",
             Self::PathsReveal => "paths/reveal",
+            Self::RfiDashboard => "rfi/dashboard",
+            Self::PdfInspect => "pdf/inspect",
             Self::RfiPrintFind => "rfi/printFind",
             Self::RecoveryList => "recovery/list",
             Self::TemplatesStatus => "templates/status",

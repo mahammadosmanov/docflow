@@ -247,6 +247,18 @@ requirement IDs so code, tests, decisions, and releases can be traced.
   existing targets before Apply. Missing discipline/RFI folders are created
   safely. Page extraction preserves XMP metadata; unsupported catalog features
   remain Review cases.
+- **DF-037 — Bounded review surfaces:** The RFI dashboard reports read-only
+  evidence from a selected folder, with limits of 10,000 entries, 12 levels,
+  and 1,000 documents. It hashes only nonempty files up to 32 MiB each and
+  256 MiB total. Plan issue and workbook previews expose bounded review data
+  from the displayed Plan before approval and do not approve or change it;
+  template comparison uses shared metadata from the last synced summary and
+  does not compare document contents or prove publication or native acceptance.
+- **DF-038 — Read-only PDF metadata inspection:** The `pdf/inspect`
+  command accepts `{selectionId,range}` for a user-selected `pdf.inspect` file
+  up to 512 MiB. It returns page count, encrypted status, optional range
+  validity, and rotations for at most the first 100 pages. It does not write
+  files. This metadata view does not establish native acceptance.
 - **DF-033 — Follow Up generated row remarks:** Restored by ADR 0047 in a new format (supersedes the retirement in ADR 0028).
   `rfi.follow_up_sync` never writes worksheet Remarks cells. RFI Log REMARKS
   remain read-only source evidence for Worley Signed/Not Signed status.

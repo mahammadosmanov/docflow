@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeStrings } from "../i18n";
@@ -321,6 +321,52 @@ describe("TemplateEditor", () => {
       ],
     });
   });
+
+  it.each(["matched", "wrong version", "reused code", "offline", "unpublished"])(
+    "compares only the matching published summary with the open draft: %s", async (scenario) => {
+      const publishedAt = "2026-11-01T00:00:00Z";
+      const call = vi.fn(async (method: string) => {
+        if (method === "templates/versions") return { versions: scenario === "unpublished" ? [] : [
+          { versionId: "v1", version: 1, status: "published", publishedAt, note: "Issue A" },
+        ] };
+        if (method === "templates/status") {
+          if (scenario === "offline") throw new Error("offline");
+          return { templates: [{
+            code: draft.code, version: scenario === "wrong version" ? 3 : 1,
+            publishedAt: scenario === "reused code" ? "2025-01-01T00:00:00Z" : publishedAt,
+            title: "Earlier title", category: draft.category, discipline: draft.discipline,
+            fileKind: "docx", fieldCount: 12, cached: true,
+          }] };
+        }
+        return { blocks: [] };
+      });
+      render(<TemplateEditor bridge={{ call } as unknown as Bridge} s={s} draft={draft} onClose={vi.fn()} />);
+      call.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: /Version history/ }));
+      const dialog = within(await screen.findByRole("dialog"));
+      if (scenario === "unpublished") {
+        expect(dialog.getByText(s.t("diff.unpublished"))).toBeInTheDocument();
+        expect(dialog.queryByRole("table")).toBeNull();
+        return;
+      }
+      const table = within(dialog.getByRole("table"));
+      expect(table.getByText("Issue A")).toBeInTheDocument();
+      expect(table.getByText(draft.title)).toBeInTheDocument();
+      expect(dialog.getByText(s.t("diff.limits"))).toBeInTheDocument();
+      expect(dialog.getByText("rfiNo, issuer")).toBeInTheDocument();
+      if (scenario === "matched") {
+        expect(table.getByText("Earlier title")).toBeInTheDocument();
+        expect(table.getByText("12").closest("tr")).toHaveTextContent(s.t("diff.changed"));
+        expect(table.getByText("12").closest("tr")).toHaveTextContent("3");
+      } else {
+        expect(table.queryByText("Earlier title")).toBeNull();
+        expect(dialog.getByText(s.t("diff.unavailable"))).toBeInTheDocument();
+        expect(table.queryByText(s.t("diff.changed"))).toBeNull();
+      }
+      expect(call.mock.calls.map(([name]) => name))
+        .toEqual(["templates/versions", "templates/status"]);
+    },
+  );
 
   it("lists versions and restores an old one as the draft", async () => {
     const call = vi.fn(async (method: string) => {

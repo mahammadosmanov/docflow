@@ -1,3 +1,5 @@
+import "./CellComparison.css";
+import { Button } from "../components/ui";
 import { keyed } from "../lib/keyed";
 import {
   AdjustableDataRegion,
@@ -8,6 +10,7 @@ import {
 } from "lucide-react";
 import {
   useId,
+  useMemo,
   useState,
 } from "react";
 import {
@@ -22,7 +25,25 @@ import {
 } from "./workbookCellChanges";
 
 export function WorkbookChangePreview({ plan, s }: { plan: Plan; s: Strings }) {
-  const changes = summarizeWorkbookCellChanges(plan);
+  return <CellComparison key={plan.planId} plan={plan} s={s} />;
+}
+
+function changeKind(before: string, after: string) {
+  if (before === after) return "same";
+  if (!before) return "fill";
+  return after ? "replace" : "clear";
+}
+
+function CellComparison({ plan, s }: { plan: Plan; s: Strings }) {
+  const changes = useMemo(() => summarizeWorkbookCellChanges(plan), [plan]);
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState("");
+  const term = query.trim().toLowerCase();
+  const visible = changes.filter(({ workbook, sheet, cell, before, after, rfiCode }) => {
+    if (kind && changeKind(before, after) !== kind) return false;
+    return !term || [s.t(`plan.workbookChanges.kind.${workbook}`), `${sheet}!${cell}`, rfiCode, before, after]
+      .some((value) => value.toLowerCase().includes(term));
+  });
   const headerId = useId();
   const [widths, setWidths] = useState([170, 150, 220, 260, 260]);
   const columns = [
@@ -47,6 +68,29 @@ export function WorkbookChangePreview({ plan, s }: { plan: Plan; s: Strings }) {
         </small>
       </summary>
       <p>{s.t("plan.workbookChanges.help")}</p>
+      <div className="cell-comparison-filters">
+        <label className="field">
+          <span>{s.t("diff.search")}</span>
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>{s.t("diff.kind")}</span>
+          <select value={kind} onChange={(event) => setKind(event.target.value)}>
+            <option value="">{s.t("filter.all")}</option>
+            <option value="fill">{s.t("diff.fill")}</option>
+            <option value="replace">{s.t("diff.replace")}</option>
+            <option value="clear">{s.t("diff.clear")}</option>
+            <option value="same">{s.t("templates.editor.unchanged")}</option>
+          </select>
+        </label>
+        <Button variant="secondary" disabled={!query && !kind} onClick={() => {
+          setQuery("");
+          setKind("");
+        }}>{s.t("action.clear")}</Button>
+        <small role="status">
+          {visible.length === 0 ? s.t("diff.noMatches") : s.t("diff.shown", { count: visible.length, total: changes.length })}
+        </small>
+      </div>
       <AdjustableDataRegion
         s={s}
         className="workbook-change-table-wrap"
@@ -89,7 +133,7 @@ export function WorkbookChangePreview({ plan, s }: { plan: Plan; s: Strings }) {
             </tr>
           </thead>
           <tbody>
-            {keyed(changes, (change) => [change.workbook, change.sheet, change.cell, change.rfiCode]).map(({ item: change, key }) => (
+            {keyed(visible, (change) => [change.workbook, change.sheet, change.cell, change.rfiCode]).map(({ item: change, key }) => (
               <tr key={key}>
                 <td>{s.t(`plan.workbookChanges.kind.${change.workbook}`)}</td>
                 <td>

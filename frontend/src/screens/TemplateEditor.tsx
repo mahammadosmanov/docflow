@@ -8,6 +8,7 @@ import { type Bridge } from "../lib/bridge";
 import { useTemplateDraft } from "./useTemplateDraft";
 import { Modal } from "../components/Modal";
 import { TEMPLATE_DISCIPLINES } from "../lib/templateDiscipline";
+import { TemplateComparison } from "./TemplateComparison";
 import { TemplateCompute } from "./TemplateCompute";
 import { TemplateCells, cellLocation } from "./TemplateCells";
 import { TemplateDocument } from "./TemplateDocument";
@@ -15,6 +16,7 @@ import {
   type TemplateDraft,
   type TemplateFieldMap,
   type TemplateStatus,
+  type TemplateSummary,
   type VersionSummary,
 } from "../types";
 
@@ -84,6 +86,7 @@ export function TemplateEditor({
   const { code, title, category, discipline, map, optionText } = edits;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);
+  const [summary, setSummary] = useState<TemplateSummary>();
   const [versionsOpen, setVersionsOpen] = useState(false);
 
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
@@ -97,6 +100,11 @@ export function TemplateEditor({
   const openVersions = () =>
     void run(async () => {
       const result = await bridge.call("templates/versions", { code: draft.code });
+      const published = result.versions.find((item) => item.status === "published");
+      // History still works when the last synced catalog is unavailable. Codes can be reused.
+      const status = published?.publishedAt ? await bridge.call("templates/status").catch(() => null) : null;
+      setSummary(status?.templates.find((item) => item.code === draft.code &&
+        item.version === published?.version && item.publishedAt === published.publishedAt));
       setVersions(result.versions);
       setVersionsOpen(true);
     });
@@ -559,6 +567,7 @@ export function TemplateEditor({
           onClose={() => setVersionsOpen(false)}
         >
           <div className="template-new">
+            <TemplateComparison s={s} draft={draft} summary={summary} versions={versions} />
             {versions[0]?.status === "draft" && (
               <p className="muted">{s.t("templates.versions.replaceWarning")}</p>
             )}

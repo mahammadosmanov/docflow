@@ -5,6 +5,15 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.7.0 - 2026-12-14
+
+### Added
+
+- Add a read-only RFI dashboard with bounded folder scanning, searchable evidence, conflict flags, and bounded SHA-256 duplicate checks. Results are inventory evidence, not native acceptance.
+- Show issues from the Plan before approval and exact workbook cell values planned for Apply, with search and filters. The preview is bounded to 1,000 workbook cell changes and does not change the Plan or files. Apply still requires separate explicit approval.
+- Compare a template draft with the last synced summary. This compares shared metadata only; it does not compare document contents or prove native acceptance or publication.
+- Add a read-only PDF metadata inspector for a user-selected `pdf.inspect` source through `pdf/inspect {selectionId,range}`. It reports page count, encrypted status, range validity and rotations for at most the first 100 pages. It accepts PDFs up to 512 MiB and does not write files.
+
 ## 2.6.0 - 2026-12-14
 
 ### Changed

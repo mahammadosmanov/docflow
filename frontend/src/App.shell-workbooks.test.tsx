@@ -173,7 +173,8 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
       "src",
       "data:image/png;base64,iVBORw0KGgoAAA==",
     );
-    const archiveBeforeModal = screen.getByRole("combobox");
+    const editableTable = within(view.container.querySelector(".editor-table")!);
+    const archiveBeforeModal = editableTable.getByRole("combobox");
     fireEvent.change(archiveBeforeModal, {
       target: { value: "signed-CODE-candidate-1" },
     });
@@ -181,7 +182,7 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
       onRowsChange.mock.calls.length - 1
     ][0] as Record<string, unknown>[];
     view.rerender(<PlanView {...props} editorRows={editedBeforeModal} />);
-    expect(screen.getByRole("combobox")).toHaveValue("signed-CODE-candidate-1");
+    expect(editableTable.getByRole("combobox")).toHaveValue("signed-CODE-candidate-1");
     fireEvent.click(
       screen.getByRole("button", {
         name: /CODE için yeni imzalı sayfa · Büyüt/,
@@ -191,7 +192,7 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(props.onCancel).not.toHaveBeenCalled();
-    const archive = screen.getByRole("combobox");
+    const archive = editableTable.getByRole("combobox");
     expect(archive).toHaveValue("signed-CODE-candidate-1");
     expect(within(archive).getByRole("option", { name: first })).toBeVisible();
     expect(within(archive).getByRole("option", { name: second })).toBeVisible();
@@ -249,7 +250,7 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
         },
       },
     };
-    render(
+    const view = render(
       <PlanView
         plan={plan}
         editorRows={rows}
@@ -261,10 +262,11 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
       />,
     );
 
-    const checkboxes = screen.getAllByRole("checkbox");
+    const editableTable = within(view.container.querySelector(".editor-table")!);
+    const checkboxes = editableTable.getAllByRole("checkbox");
     expect(checkboxes[0]).toBeDisabled();
     expect(checkboxes[1]).toBeEnabled();
-    expect(screen.getAllByText("Kapat")).toHaveLength(2);
+    expect(editableTable.getAllByText("Kapat")).toHaveLength(2);
   });
 
   it("shows exact route and source context for Follow Up manual review rows", () => {
@@ -310,7 +312,7 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
         },
       },
     };
-    render(
+    const view = render(
       <PlanView
         plan={plan}
         editorRows={rows}
@@ -322,10 +324,11 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
       />,
     );
 
-    expect(screen.getByText("Eşleme ayrıntıları")).toBeVisible();
-    expect(screen.getByText(details)).toBeVisible();
+    const editableTable = within(view.container.querySelector(".editor-table")!);
+    expect(editableTable.getByText("Eşleme ayrıntıları")).toBeVisible();
+    expect(editableTable.getByText(details)).toBeVisible();
     expect(
-      screen.getByText(
+      editableTable.getByText(
         "Bu ITP/item birleşimi geçerli şablonda bir Follow Up rotasına sahip değil. Otomatik eşitlenemez.",
       ),
     ).toBeVisible();

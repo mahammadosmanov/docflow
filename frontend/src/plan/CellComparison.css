@@ -1,0 +1,20 @@
+.cell-comparison-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 0 11px 10px;
+}
+.cell-comparison-filters .field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.cell-comparison-filters .field:first-child {
+  flex-basis: 240px;
+}
+.cell-comparison-filters small {
+  flex-basis: 100%;
+}
+.workbook-change-preview td:nth-last-child(-n + 2) {
+  white-space: break-spaces;
+}

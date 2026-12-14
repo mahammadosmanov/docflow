@@ -35,6 +35,7 @@ import type {
   Plan,
   RecoveryPayload,
   ReviewItem,
+  RfiDashboardResult,
 } from "../types";
 
 /** Browser-only bridge used by component tests and visual development. */
@@ -310,6 +311,47 @@ export class MockBridge implements Bridge {
           errors: [],
         } satisfies OperationResult;
         break;
+      case "rfi/dashboard":
+        result = {
+          visited: 8,
+          partial: false,
+          rows: [
+            {
+              code: "AZE-SUN-INT-QMS-RFI-CIV-0123",
+              incomplete: true,
+              conflict: true,
+              files: [
+                { path: "Original.pdf", stage: "original", checked: true, duplicateGroup: 1 },
+                { path: "older/Original.pdf", stage: "original", checked: true, duplicateGroup: null },
+              ],
+            },
+            {
+              code: "AZE-SUN-INT-QMS-RFI-MEC-0001",
+              incomplete: false,
+              conflict: false,
+              files: [
+                { path: "Original.docx", stage: "original", checked: true, duplicateGroup: null },
+                { path: "Signed.pdf", stage: "signed", checked: true, duplicateGroup: null },
+                { path: "Mail.eml", stage: "mail", checked: true, duplicateGroup: null },
+                { path: "Sketch.pdf", stage: "supporting", checked: true, duplicateGroup: 1 },
+              ],
+            },
+          ],
+        } satisfies RfiDashboardResult;
+        break;
+      case "pdf/inspect":
+        result = {
+          pageCount: 12,
+          encrypted: false,
+          pages: Array.from({ length: 12 }, (_, index) => ({
+            number: index + 1,
+            rotation: index === 0 ? 90 : 0,
+          })),
+          truncated: false,
+          selectedCount: params.range ? 4 : null,
+          rangeValid: params.range ? true : null,
+        };
+        break;
       case "rfi/printFind":
         result = printFindOperation(params, onProgress);
         break;
@@ -356,6 +398,8 @@ export class MockBridge implements Bridge {
           : [
               params.paramName === "workbook"
                 ? "/Users/demo/Documents/RFI Log.xlsx"
+                : params.opId === "pdf.inspect"
+                  ? "/Users/demo/Documents/sample.pdf"
                 : "/Users/demo/Documents/DocFlow",
             ];
         result = paths.map((displayPath, index) => ({

@@ -54,6 +54,9 @@ import {
 const ReviewScreen = lazy(() =>
   import("./screens/ReviewScreen").then((module) => ({ default: module.ReviewScreen })),
 );
+const RfiDashboard = lazy(() =>
+  import("./screens/RfiDashboard").then((module) => ({ default: module.RfiDashboard })),
+);
 const TemplatesScreen = lazy(() =>
   import("./screens/TemplatesScreen").then((module) => ({
     default: module.TemplatesScreen,
@@ -199,6 +202,8 @@ export function App() {
             onBack={() => setRoute({ name: "home" })}
           />
         );
+      case "rfiDashboard":
+        return <RfiDashboard bridge={bridge} s={s} onBack={() => setRoute({ name: "home" })} />;
       case "templates":
         return (
           <TemplatesScreen

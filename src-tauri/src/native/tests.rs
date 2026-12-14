@@ -9,6 +9,8 @@ use serde_json::json;
 use super::*;
 
 mod auth;
+mod dashboard;
+mod pdf_readonly;
 mod print_finder;
 mod settings;
 

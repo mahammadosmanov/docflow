@@ -515,6 +515,8 @@ impl NativeBackend {
                 )
             }
             BackendMethod::EngineReviewScan => self.review_scan(params),
+            BackendMethod::RfiDashboard => self.dashboard(params),
+            BackendMethod::PdfInspect => self.inspect_pdf(params),
             BackendMethod::RfiPrintFind => self.find_rfi_print_files(params),
             BackendMethod::EngineReviewPreview => self.review_preview(params),
             BackendMethod::EngineSignedPageComparison => self.signed_page_comparison(params),
@@ -644,9 +646,11 @@ impl NativeBackend {
     }
 }
 
+mod dashboard;
 mod follow_up_exceptions;
 mod free;
 mod params;
+mod pdf_inspector;
 mod plan;
 mod preview;
 mod preview_rfi;

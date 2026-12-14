@@ -15,6 +15,20 @@ import { interceptMockBridge, signIn, registerAppTestCleanup } from "./test/appT
 registerAppTestCleanup();
 
 describe("DocFlow shell: sign-in, navigation, recovery and forms", () => {
+  it("opens the read-only RFI dashboard without requesting Apply or a folder", async () => {
+    const call = interceptMockBridge(() => ({ handled: false }));
+    render(<App />);
+    await signIn();
+    const navigation = screen.getByRole("navigation", { name: "DocFlow" });
+    const dashboard = within(navigation).getByRole("button", { name: makeStrings("tr").t("nav.rfiDashboard") });
+    fireEvent.click(dashboard);
+    expect(dashboard).toHaveAttribute("aria-current", "page");
+    const back = await screen.findByRole("button", { name: makeStrings("tr").t("action.back") });
+    expect(call.mock.calls.filter(([method]) => method.startsWith("paths/") || method === "engine/apply")).toEqual([]);
+    fireEvent.click(back);
+    expect(dashboard).not.toHaveAttribute("aria-current");
+  });
+
   it("requires account email and explains that username sign-in is unavailable", async () => {
     render(<App />);
 

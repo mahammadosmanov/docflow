@@ -49,6 +49,14 @@ impl PlatformDirectory {
     }
 
     pub(super) fn entry_names(&self) -> io::Result<Vec<OsString>> {
+        self.entries(usize::MAX, |name, _| name)
+    }
+
+    pub(super) fn entries<T>(
+        &self,
+        limit: usize,
+        map: impl Fn(OsString, EntryKind) -> T,
+    ) -> io::Result<Vec<T>> {
         use std::os::fd::AsRawFd;
 
         let dot = c".";
@@ -96,7 +104,16 @@ impl PlatformDirectory {
                 continue;
             }
             use std::os::unix::ffi::OsStringExt;
-            names.push(OsString::from_vec(name.to_bytes().to_vec()));
+            // SAFETY: this is the same live readdir record as the name above.
+            let kind = match unsafe { (*entry).d_type } {
+                libc::DT_REG => EntryKind::File,
+                libc::DT_DIR => EntryKind::Directory,
+                _ => EntryKind::Other,
+            };
+            names.push(map(OsString::from_vec(name.to_bytes().to_vec()), kind));
+            if names.len() >= limit {
+                break;
+            }
         }
         Ok(names)
     }
@@ -147,7 +164,8 @@ impl PlatformDirectory {
             libc::openat(
                 std::os::fd::AsRawFd::as_raw_fd(&self.0),
                 name.as_ptr(),
-                access | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                // A regular file may have been replaced by a FIFO after enumeration.
+                access | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK,
             )
         };
         if descriptor < 0 {

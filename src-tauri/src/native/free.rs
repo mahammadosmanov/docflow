@@ -54,7 +54,11 @@ pub(super) struct FrontendReviewItem {
 }
 
 pub(super) fn path_parameter_kind(operation_id: &str, parameter_name: &str) -> Option<ParamKind> {
-    if operation_id == "rfi.review" && parameter_name == "destination"
+    if operation_id == "pdf.inspect" && parameter_name == "source" {
+        return Some(ParamKind::File);
+    }
+    if operation_id == "rfi.dashboard" && parameter_name == "root"
+        || operation_id == "rfi.review" && parameter_name == "destination"
         || operation_id == "history.undo" && parameter_name == "destination"
     {
         return Some(ParamKind::Folder);
@@ -70,6 +74,62 @@ pub(super) fn path_parameter_kind(operation_id: &str, parameter_name: &str) -> O
                 .find(|parameter| parameter.name == parameter_name)
         })
         .map(|parameter| parameter.kind)
+}
+
+pub(super) fn pdf_inspect_response(
+    facts: &crate::pdf::PdfInspection,
+    range: &str,
+) -> PdfInspectResponse {
+    let (selected_count, range_valid) = if range.trim().is_empty() || facts.encrypted {
+        (None, None)
+    } else {
+        let page_count = u32::try_from(facts.page_count).ok();
+        let valid = page_count.and_then(|count| {
+            crate::page_range::PageRange::parse(range)
+                .ok()?
+                .resolve_zero_based(count)
+                .ok()
+        });
+        match valid {
+            Some(pages) => (Some(pages.len()), Some(true)),
+            None => (None, Some(false)),
+        }
+    };
+    PdfInspectResponse {
+        page_count: facts.page_count,
+        encrypted: facts.encrypted,
+        pages: facts
+            .pages
+            .iter()
+            .take(100)
+            .enumerate()
+            .map(|(index, page)| PdfInspectPage {
+                number: index + 1,
+                rotation: page.rotation,
+            })
+            .collect(),
+        truncated: facts.page_count > 100,
+        selected_count,
+        range_valid,
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PdfInspectPage {
+    pub(super) number: usize,
+    pub(super) rotation: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PdfInspectResponse {
+    pub(super) page_count: usize,
+    pub(super) encrypted: bool,
+    pub(super) pages: Vec<PdfInspectPage>,
+    pub(super) truncated: bool,
+    pub(super) selected_count: Option<usize>,
+    pub(super) range_valid: Option<bool>,
 }
 
 pub(super) fn operation_path_parameters(

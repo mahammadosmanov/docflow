@@ -200,6 +200,33 @@ export interface RfiPrintResolution {
   ambiguous: boolean;
 }
 
+export interface RfiEvidence {
+  path: string;
+  stage: "original" | "signed" | "mail" | "supporting" | "unknown";
+  duplicateGroup: number | null;
+  checked: boolean;
+}
+
+export interface RfiDashboardResult {
+  visited: number;
+  partial: boolean;
+  rows: {
+    code: string;
+    files: RfiEvidence[];
+    conflict: boolean;
+    incomplete: boolean;
+  }[];
+}
+
+export interface PdfInspectionResult {
+  pageCount: number;
+  encrypted: boolean;
+  pages: { number: number; rotation: number }[];
+  truncated: boolean;
+  selectedCount: number | null;
+  rangeValid: boolean | null;
+}
+
 export interface RfiPrintFindResult {
   candidates: RfiPrintCandidate[];
   resolutions: RfiPrintResolution[];

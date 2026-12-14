@@ -794,15 +794,16 @@ textarea:focus-visible {
   cursor: pointer;
 }
 
-/* Under 360px the active label no longer fits beside seven icon targets, so the
-   bar is icon-only with 40px targets. */
-@media (max-width: 359px) {
+/* Leave room for all eight admin destinations when text scaling narrows the bar. */
+@media (max-width: 419px) {
   .app-navigation {
     width: 100%;
   }
   .app-nav-item,
   .app-nav-item.active {
-    width: 40px;
+    flex: 1 1 0;
+    min-width: 0;
+    width: 12.5%;
     max-width: 40px;
     padding: 0;
     gap: 0;
