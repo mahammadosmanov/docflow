@@ -224,6 +224,18 @@ impl ScanIndex {
         &self.path
     }
 
+    /// Count a bounded prefix of the covering index; never wait for a busy scan.
+    pub(crate) fn entry_count(&self, owner: &str, operation: &str, limit: u32) -> Option<u32> {
+        let db = self.connection.try_lock().ok()?;
+        db.query_row(
+            "SELECT count(*) FROM (SELECT 1 FROM scan_entries
+             WHERE owner_id=?1 AND operation_id=?2 LIMIT ?3)",
+            params![owner, operation, limit],
+            |row| row.get(0),
+        )
+        .ok()
+    }
+
     pub fn begin_run<'a>(
         &'a self,
         owner_id: &str,
@@ -511,6 +523,33 @@ mod tests {
     #[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
     struct Outcome {
         value: String,
+    }
+
+    #[test]
+    fn cache_stats_count_only_owner_and_operation_without_waiting_or_writing() {
+        let fixture = tempfile::tempdir().unwrap();
+        let index = ScanIndex::new(fixture.path().join("index.db")).unwrap();
+        let count = || index.entry_count("owner", "ocr.page_cache", 2);
+        assert_eq!(count(), Some(0));
+        let db = index.lock().unwrap();
+        assert_eq!(count(), None);
+        for (owner, op, key) in [
+            ("other", "ocr.page_cache", "a"),
+            ("owner", "other", "b"),
+            ("owner", "ocr.page_cache", "c"),
+            ("owner", "ocr.page_cache", "d"),
+            ("owner", "ocr.page_cache", "e"),
+        ] {
+            db.execute(
+                "INSERT INTO scan_entries VALUES (?1,?2,'profile','root',?3,'{}','private',0,'run')",
+                params![owner, op, key],
+            )
+            .unwrap();
+        }
+        db.execute_batch("PRAGMA query_only=ON").unwrap();
+        drop(db);
+        assert_eq!(count(), Some(2));
+        assert_eq!(index.entry_count("owner", "ocr.page_cache", 10), Some(3));
     }
 
     #[test]

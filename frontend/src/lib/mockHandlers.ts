@@ -95,6 +95,7 @@ export function diagnosticsOperation(
   )}\n`;
   return {
     fileName: "docflow-support-diagnostics-v1.json",
+    cacheStats: { entries: null, truncated: false, reused: null, analyzed: null },
     mediaType: "application/json",
     byteLength: new TextEncoder().encode(content).byteLength,
     content,

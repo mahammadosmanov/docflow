@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { App } from "./App";
+import { makeStrings } from "./i18n";
 import { interceptMockBridge, signIn, registerAppTestCleanup } from "./test/appTestSupport";
 
 registerAppTestCleanup();
@@ -55,6 +56,7 @@ describe("DocFlow shell: preferences, editor and shortcuts", () => {
               fileName: "docflow-support-diagnostics-v1.json",
               mediaType: "application/json",
               byteLength: content.length,
+              cacheStats: { entries: 10000, truncated: true, reused: 0, analyzed: 37 },
               content,
             },
           }
@@ -74,6 +76,11 @@ describe("DocFlow shell: preferences, editor and shortcuts", () => {
     );
 
     const preview = await screen.findByLabelText("Destek paketi önizlemesi");
+    const stats = screen.getByLabelText(makeStrings("tr").t("cache.stats.title"));
+    expect(stats).toHaveTextContent("10000+");
+    expect(Array.from(stats.querySelectorAll("dd"), (el) => el.textContent)).toEqual([
+      "10000+", "0", "37",
+    ]);
     expect(preview).toHaveTextContent('"version": "0.6.0"');
     expect(preview).toHaveTextContent('"status": "retired"');
     expect(preview).toHaveTextContent('"recentErrorCodes"');
@@ -89,6 +96,19 @@ describe("DocFlow shell: preferences, editor and shortcuts", () => {
     expect(
       call.mock.calls.some(([method]) => /upload|send|telemetry/i.test(method)),
     ).toBe(false);
+  });
+
+  it("does not invent cache counts when diagnostics have no data", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { name: "DocFlow" });
+    fireEvent.click(screen.getByRole("button", { name: "Ayarlar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Destek paketini önizle" }));
+    await screen.findByLabelText("Destek paketi önizlemesi");
+    const s = makeStrings("tr");
+    const stats = screen.getByLabelText(s.t("cache.stats.title"));
+    expect(Array.from(stats.querySelectorAll("dd"), (el) => el.textContent)).toEqual(
+      Array(3).fill(s.t("cache.stats.unavailable")),
+    );
   });
 
   it("starts print clean and restores only previous safe settings on request", async () => {

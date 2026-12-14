@@ -64,7 +64,7 @@ export function EditablePlanTable({
     : [];
   const headerId = useId();
   const shortcutsId = useId();
-  const { tableRef, searchRef } = usePlanReviewKeys();
+
   const { columnWidth, setColumnWidth } = useEditorColumnWidths(editor);
   const groupField = String(editor.groupField ?? "rfiNo");
   const autocomplete =
@@ -202,11 +202,15 @@ export function EditablePlanTable({
     if (next) onChange(next);
   };
 
+  const { tableRef, searchRef, pageRows, page, pages, setPage, followPosition } =
+    usePlanReviewKeys(filteredRowIndices, unresolved, editingIndex, setEditingIndex, filterMode === "review");
   const rowsHidden = filteredRowIndices.length !== rows.length;
   const move = (index: number, direction: -1 | 1) => {
     if (rowsHidden) return;
     const next = moveRowAt(rows, index, direction);
-    if (next) onChange(next);
+    if (!next) return;
+    onChange(next);
+    followPosition(index + direction);
   };
 
   const selectionGroupFields = Array.isArray(editor.selectionGroupFields)
@@ -276,8 +280,9 @@ export function EditablePlanTable({
         searchRef={searchRef}
         searchTerm={searchTerm}
         filterMode={filterMode}
-        onSearchTermChange={setSearchTerm}
-        onFilterModeChange={setFilterMode}
+        onSearchTermChange={(term) => { setPage(0); setSearchTerm(term); }}
+        onFilterModeChange={(mode) => { setPage(0); setFilterMode(mode); }}
+        pagination={pages > 1 ? { page, pages, setPage, selectable: editor.selectionEnabled === true } : undefined}
         filteredCount={filteredRowIndices.length}
         totalCount={rows.length}
         s={s}
@@ -363,7 +368,7 @@ export function EditablePlanTable({
             s={s}
           />
           <tbody>
-            {filteredRowIndices.map((rowIndex, position) => {
+            {pageRows.map((rowIndex, position) => {
               const row = rows[rowIndex];
               const sheet = String(row._sheet ?? "");
               const groupCount = groupCounts.get(row[groupField]) ?? 0;

@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.5.0",
+  "currentVersion": "2.6.0",
   "releases": [
+    {
+      "version": "2.6.0",
+      "tag": "v2.6.0",
+      "date": "2026-12-14",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Improve large preview performance, OCR cache diagnostics and template state management"
+    },
     {
       "version": "2.5.0",
       "tag": "v2.5.0",
       "date": "2026-12-13",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Improve daily review, comparison, keyboard access and recovery guidance"
     },
     {

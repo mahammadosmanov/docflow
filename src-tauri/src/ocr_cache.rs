@@ -27,6 +27,11 @@ use crate::{
 mod tests;
 
 const OPERATION: &str = "ocr.page_cache";
+pub(crate) const ENTRY_DISPLAY_LIMIT: u32 = 10_000;
+
+pub(crate) fn stored_entries(index: &ScanIndex, owner: &str) -> Option<u32> {
+    index.entry_count(owner, OPERATION, ENTRY_DISPLAY_LIMIT + 1)
+}
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum Mode {

@@ -148,6 +148,12 @@ export interface ActivityLogExport {
 }
 
 export interface SupportBundlePreview {
+  cacheStats?: {
+    entries: number | null;
+    truncated: boolean;
+    reused: number | null;
+    analyzed: number | null;
+  };
   fileName: string;
   mediaType: "application/json";
   byteLength: number;

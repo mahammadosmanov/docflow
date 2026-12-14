@@ -11,6 +11,7 @@ export function PlanFilterBar({
   onFilterModeChange,
   filteredCount,
   totalCount,
+  pagination,
   s,
 }: {
   searchRef?: Ref<HTMLInputElement>;
@@ -20,6 +21,7 @@ export function PlanFilterBar({
   onFilterModeChange: (mode: PlanRowFilter) => void;
   filteredCount: number;
   totalCount: number;
+  pagination?: { page: number; pages: number; setPage: (page: number) => void; selectable: boolean };
   s: Strings;
 }) {
   return (
@@ -64,14 +66,28 @@ export function PlanFilterBar({
           {s.t("filter.manualReview")}
         </button>
       </div>
-      {(searchTerm !== "" || filterMode !== "all") && (
+      {pagination && (
+        <nav className="review-pages" aria-label={s.t("review.page.label")}>
+          <button type="button" disabled={pagination.page === 0}
+            onClick={() => pagination.setPage(pagination.page - 1)}>
+            {s.t("review.page.previous")}
+          </button>
+          <output>{s.t("review.page.position", { page: pagination.page + 1, pages: pagination.pages })}</output>
+          <button type="button" disabled={pagination.page + 1 === pagination.pages}
+            onClick={() => pagination.setPage(pagination.page + 1)}>
+            {s.t("review.page.next")}
+          </button>
+        </nav>
+      )}
+      {(pagination || searchTerm !== "" || filterMode !== "all") && (
         <div role="status" className="table-filter-count">
           <span>
-            {s.t("table.filterCount", {
+            {s.t(pagination ? "review.page.matches" : "table.filterCount", {
               filtered: filteredCount,
               total: totalCount,
             })}
           </span>
+          {pagination?.selectable && <span>{s.t("review.page.selection")}</span>}
           <span>{s.t("review.table.scope")}</span>
         </div>
       )}

@@ -122,6 +122,10 @@ describe("TemplateEditor", () => {
     expect(name).toBeEnabled();
     fireEvent.change(name, { target: { value: "Another title" } });
     expect(screen.queryByText("Draft saved.")).not.toBeInTheDocument();
+    fireEvent.change(name, { target: { value: draft.title } });
+    expect(screen.queryByText("Draft saved.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: s.t("action.back") }));
+    expect(close).toHaveBeenCalledWith(null);
   });
 
   it("saves choices and presets, then publishes", async () => {

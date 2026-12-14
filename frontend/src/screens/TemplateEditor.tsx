@@ -1,21 +1,19 @@
 import { keyed } from "../lib/keyed";
 import { Copy, FileUp, History, Plus, Save, Send, Trash2 } from "lucide-react";
-import { type Ref, useEffect, useImperativeHandle, useState } from "react";
+import { type Ref, useImperativeHandle, useState } from "react";
 import { Button, Header } from "../components/ui";
 import { Notice } from "../components/feedback";
 import { type Strings } from "../i18n";
 import { type Bridge } from "../lib/bridge";
-import { humanError } from "../helpers";
+import { useTemplateDraft } from "./useTemplateDraft";
 import { Modal } from "../components/Modal";
-import { TEMPLATE_DISCIPLINES, withDisciplinePrefix } from "../lib/templateDiscipline";
+import { TEMPLATE_DISCIPLINES } from "../lib/templateDiscipline";
 import { TemplateCompute } from "./TemplateCompute";
 import { TemplateCells, cellLocation } from "./TemplateCells";
 import { TemplateDocument } from "./TemplateDocument";
 import {
-  type AnchorCheck,
   type TemplateDraft,
   type TemplateFieldMap,
-  type TemplateReplacementResolution,
   type TemplateStatus,
   type VersionSummary,
 } from "../types";
@@ -61,12 +59,6 @@ const FOLLOW_UP_TOKENS = [
   "fuBatchCount",
 ];
 
-const lines = (text: string) =>
-  text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-
 export type LeaveGuard = (go: () => void) => void;
 
 /** Edits one template draft. Only Rust writes it; publishing shares it with everyone. */
@@ -83,29 +75,16 @@ export function TemplateEditor({
   leaveGuard?: Ref<LeaveGuard>;
   onClose: (status: TemplateStatus | null) => void;
 }) {
-  const [draft, setDraft] = useState(initial);
-  const [code, setCode] = useState(initial.code);
-  const [title, setTitle] = useState(initial.title);
+  const {
+    draft, edits, dirty, busy, saving, saved, error,
+    load, acceptSave, run, save, setBusy, edit, setDiscipline,
+    checks, unresolved, fieldLabel, moveCheck, settle, removeField, updateField, markCell, toggleSheet,
+    preset, presetIndex, setPresetIndex, setPresets, uniqueName,
+  } = useTemplateDraft(initial, bridge, s);
+  const { code, title, category, discipline, map, optionText } = edits;
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [discipline, setDiscipline] = useState(initial.discipline);
-  const [category, setCategory] = useState(initial.category);
-  const [map, setMap] = useState<TemplateFieldMap>(initial.fieldMap);
-  const [optionText, setOptionText] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      initial.fieldMap.fields.map((field) => [field.key, field.options.join("\n")]),
-    ),
-  );
-  const [presetIndex, setPresetIndex] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [resolutions, setResolutions] = useState<TemplateReplacementResolution[]>([]);
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
-  const dirty = code !== draft.code || title !== draft.title || category !== draft.category ||
-    discipline !== draft.discipline || resolutions.length > 0 || map !== draft.fieldMap ||
-    map.fields.some((field) => optionText[field.key] !== field.options.join("\n"));
 
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   const requestLeave: LeaveGuard = (go) => {
@@ -115,132 +94,6 @@ export function TemplateEditor({
   };
   useImperativeHandle(leaveGuard, () => requestLeave);
 
-  const load = (next: TemplateDraft) => {
-    setDraft(next);
-    setPresetIndex(0);
-    setResolutions([]);
-    setCode(next.code);
-    setTitle(next.title);
-    setDiscipline(next.discipline);
-    setCategory(next.category);
-    setMap(next.fieldMap);
-    setOptionText(
-      Object.fromEntries(
-        next.fieldMap.fields.map((field) => [field.key, field.options.join("\n")]),
-      ),
-    );
-  };
-
-  const currentMap = (): TemplateFieldMap => ({
-    ...map,
-    fields: map.fields.map((field) => ({
-      ...field,
-      options: lines(optionText[field.key] ?? ""),
-    })),
-    presets: map.presets.map((preset) => ({
-      name: preset.name.trim(),
-      values: Object.fromEntries(
-        Object.entries(preset.values).filter(([, value]) => value !== ""),
-      ),
-    })),
-  });
-
-  const run = async (action: () => Promise<unknown>) => {
-    setBusy(true);
-    setError("");
-    setSaved(false);
-    try {
-      await action();
-    } catch (reason) {
-      setError(humanError(reason, s));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const writeDraft = async () => {
-    const next = await bridge.call("templates/saveDraft", {
-      versionId: draft.versionId,
-      revision: draft.revision,
-      code: code.trim(),
-      title: title.trim(),
-      discipline: discipline.trim().toUpperCase(),
-      category: category.trim(),
-      fieldMap: currentMap(),
-      fileSha256: draft.fileSha256,
-      replacementResolutions: resolutions,
-    });
-    load(next);
-    setSaved(true);
-    return next;
-  };
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      return await writeDraft();
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  useEffect(() => {
-    const shortcut = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
-        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
-      event.preventDefault();
-      if (event.repeat || busy || !dirty || document.querySelector('[aria-modal="true"]')) return;
-      void run(save);
-    };
-    document.addEventListener("keydown", shortcut);
-    return () => document.removeEventListener("keydown", shortcut);
-  });
-
-  const updateField = (index: number, patch: Partial<TemplateFieldMap["fields"][number]>) =>
-    setMap((current) => ({
-      ...current,
-      fields: current.fields.map((field, at) => (at === index ? { ...field, ...patch } : field)),
-    }));
-
-  const checks = draft.checks ?? [];
-  const unresolved = checks.filter(
-    (check) => check.status !== "found" && !resolutions.some((resolution) => resolution.key === check.key),
-  );
-  const settle = (key: string, action: TemplateReplacementResolution["action"]) => {
-    setResolutions((current) => [...current.filter((item) => item.key !== key), { key, action }]);
-    setSaved(false);
-  };
-  const removeField = (key: string) => {
-    if (checks.some((check) => check.key === key && check.status !== "found")) settle(key, "remove");
-    setMap((current) => ({
-      ...current,
-      fields: current.fields.filter((field) => field.key !== key),
-      presets: current.presets.map((preset) => {
-        const { [key]: _removed, ...values } = preset.values;
-        return { ...preset, values };
-      }),
-    }));
-    setSaved(false);
-  };
-
-  const toggleSheet = (name: string, optional: boolean) =>
-    setMap((current) => {
-      const rest = (current.optionalSheets ?? []).filter((item) => item !== name);
-      return { ...current, optionalSheets: optional ? [...rest, name] : rest };
-    });
-  const fieldLabel = (key: string) => {
-    const field = map.fields.find((item) => item.key === key);
-    return field?.label || key;
-  };
-  const moveCheck = (check: AnchorCheck) => {
-    if (!check.movedTo) return;
-    const anchor = check.movedTo;
-    setMap((current) => ({
-      ...current,
-      fields: current.fields.map((field) => (field.key === check.key ? { ...field, anchor } : field)),
-    }));
-    settle(check.key, "move");
-  };
   const openVersions = () =>
     void run(async () => {
       const result = await bridge.call("templates/versions", { code: draft.code });
@@ -255,23 +108,6 @@ export function TemplateEditor({
       load(next);
       setVersionsOpen(false);
     });
-
-  const markCell = (field: TemplateFieldMap["fields"][number]) => {
-    setMap((current) => ({ ...current, fields: [...current.fields, field] }));
-    setSaved(false);
-  };
-
-  const preset = map.presets[presetIndex];
-  const setPresets = (presets: TemplateFieldMap["presets"], index: number) => {
-    setMap((current) => ({ ...current, presets }));
-    setPresetIndex(Math.max(0, Math.min(index, presets.length - 1)));
-  };
-  const uniqueName = (base: string) => {
-    const names = new Set(map.presets.map((item) => item.name.toLowerCase()));
-    let name = base;
-    for (let n = 2; names.has(name.toLowerCase()); n += 1) name = `${base} ${n}`;
-    return name;
-  };
 
   return (
     <div className="screen">
@@ -295,12 +131,7 @@ export function TemplateEditor({
               <span>{s.t("templates.editor.discipline")}</span>
               <select
                 value={discipline}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  setDiscipline(next);
-                  setCode((value) => withDisciplinePrefix(value, next));
-                  setTitle((value) => withDisciplinePrefix(value, next));
-                }}
+                onChange={(event) => setDiscipline(event.target.value)}
               >
                 {!TEMPLATE_DISCIPLINES.includes(
                   discipline as (typeof TEMPLATE_DISCIPLINES)[number],
@@ -318,23 +149,23 @@ export function TemplateEditor({
                 value={category}
                 placeholder="Concrete/Civil"
                 maxLength={122}
-                onChange={(event) => setCategory(event.target.value)}
+                onChange={(event) => edit({ category: event.target.value })}
               />
               <small>{s.t("templates.editor.category.help")}</small>
             </label>
             <label className="field">
               <span>{s.t("templates.editor.code")}</span>
-              <input value={code} maxLength={64} onChange={(event) => setCode(event.target.value)} />
+              <input value={code} maxLength={64} onChange={(event) => edit({ code: event.target.value })} />
             </label>
             <label className="field">
               <span>{s.t("templates.editor.name")}</span>
-              <input value={title} onChange={(event) => setTitle(event.target.value)} />
+              <input value={title} onChange={(event) => edit({ title: event.target.value })} />
             </label>
             <label className="field">
               <span>{s.t("templates.editor.fileName")}</span>
               <input
                 value={map.fileName}
-                onChange={(event) => setMap({ ...map, fileName: event.target.value })}
+                onChange={(event) => edit({ map: { ...map, fileName: event.target.value } })}
               />
               <small>{s.t("templates.editor.fileName.help")}</small>
             </label>
@@ -440,10 +271,7 @@ export function TemplateEditor({
           fields={map.fields}
           beforeEdit={save}
           onWriting={setBusy}
-          onEdited={(next) => {
-            load(next);
-            setSaved(true);
-          }}
+          onEdited={acceptSave}
         />
 
         <TemplateCells
@@ -539,7 +367,7 @@ export function TemplateEditor({
                       onChange={(event) => {
                         const kind = event.target.value as NonNullable<TemplateFieldMap["fields"][number]["kind"]>;
                         if (kind !== "text") {
-                          setOptionText({ ...optionText, [field.key]: "" });
+                          edit({ optionText: { ...optionText, [field.key]: "" } });
                         }
                         updateField(
                           index,
@@ -583,7 +411,7 @@ export function TemplateEditor({
                         rows={2}
                         value={optionText[field.key] ?? ""}
                         onChange={(event) =>
-                          setOptionText({ ...optionText, [field.key]: event.target.value })
+                          edit({ optionText: { ...optionText, [field.key]: event.target.value } })
                         }
                       />
                     </label>

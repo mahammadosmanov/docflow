@@ -96,6 +96,8 @@ export function SettingsScreen({
     saveActivityLog,
     downloadDiagnostics,
   } = useSupportDiagnostics({ bridge, s, setError });
+  const cache = diagnostics?.cacheStats;
+  const unavailable = s.t("cache.stats.unavailable");
   return (
     <div className="screen">
       <Header
@@ -281,6 +283,25 @@ export function SettingsScreen({
             </div>
             {diagnostics && (
               <div className="support-diagnostics-preview">
+                <strong>{s.t("cache.stats.title")}</strong>
+                <dl className="plan-impact-counts" aria-label={s.t("cache.stats.title")}>
+                  <div>
+                    <dt>{s.t("cache.stats.entries")}</dt>
+                    <dd>
+                      {cache?.entries == null
+                        ? unavailable
+                        : `${cache.entries}${cache.truncated ? "+" : ""}`}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{s.t("cache.stats.reused")}</dt>
+                    <dd>{cache?.reused ?? unavailable}</dd>
+                  </div>
+                  <div>
+                    <dt>{s.t("cache.stats.analyzed")}</dt>
+                    <dd>{cache?.analyzed ?? unavailable}</dd>
+                  </div>
+                </dl>
                 <small>
                   {diagnostics.fileName} ·{" "}
                   {s.t("prefs.support.size", {

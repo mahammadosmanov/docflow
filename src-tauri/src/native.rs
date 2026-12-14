@@ -598,6 +598,14 @@ impl NativeBackend {
         self.auth.state()
     }
 
+    pub(crate) fn ocr_cache_entries(&self, expected_owner: &str) -> Option<u32> {
+        let caller = self.caller_identity().ok()?;
+        if caller.owner_id != expected_owner {
+            return None;
+        }
+        crate::ocr_cache::stored_entries(&self.scan_index, &caller.owner_id)
+    }
+
     pub(crate) fn printer_diagnostics(&self) -> PrinterDiagnostic {
         let caller = self.caller_identity().ok();
         self.print.diagnostics(caller.as_ref())

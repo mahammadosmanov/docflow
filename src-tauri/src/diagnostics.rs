@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::errors::BackendError;
+use crate::ocr_cache::ENTRY_DISPLAY_LIMIT;
 
 mod sanitize;
 mod validate;
@@ -30,6 +31,7 @@ pub(crate) struct DiagnosticsInput {
     pub platform_arch: String,
     pub ocr_available: bool,
     pub ocr_language_data_available: bool,
+    pub ocr_entries: Option<u32>,
     pub recent_error_codes: Vec<String>,
     pub printer: PrinterDiagnostic,
     pub last_preview: Option<PreviewTiming>,
@@ -83,10 +85,19 @@ pub(crate) struct PrintJobDiagnostic {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SupportBundlePreview {
+    pub cache_stats: CacheStats,
     pub file_name: String,
     pub media_type: String,
     pub byte_length: usize,
     pub content: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub(crate) struct CacheStats {
+    entries: Option<u32>,
+    truncated: bool,
+    reused: Option<u64>,
+    analyzed: Option<u64>,
 }
 
 #[derive(Default)]
@@ -119,6 +130,14 @@ impl RecentErrorCodes {
 }
 
 pub(crate) fn build_bundle(input: DiagnosticsInput) -> Result<SupportBundlePreview, BackendError> {
+    // Keep the settings summary outside the exported v1 support document.
+    let preview = input.last_preview.as_ref();
+    let cache_stats = CacheStats {
+        entries: input.ocr_entries.map(|n| n.min(ENTRY_DISPLAY_LIMIT)),
+        truncated: input.ocr_entries.is_some_and(|n| n > ENTRY_DISPLAY_LIMIT),
+        reused: preview.and_then(|p| p.ocr_reused),
+        analyzed: preview.and_then(|p| p.ocr_analyzed),
+    };
     let document = BundleDocument {
         schema_version: 1,
         docflow: DocFlowDiagnostic {
@@ -168,6 +187,7 @@ pub(crate) fn build_bundle(input: DiagnosticsInput) -> Result<SupportBundlePrevi
         ));
     }
     Ok(SupportBundlePreview {
+        cache_stats,
         file_name: "docflow-support-diagnostics-v1.json".to_string(),
         media_type: "application/json".to_string(),
         byte_length: content.len(),
@@ -241,6 +261,7 @@ mod tests {
             ocr_language_data_available: true,
             recent_error_codes,
             last_preview: None,
+            ocr_entries: None,
             printer: PrinterDiagnostic {
                 inventory_status: "available".to_string(),
                 printer_count: 1,
@@ -253,6 +274,7 @@ mod tests {
     #[test]
     fn bundle_keeps_pathless_preview_timings_and_cache_counts() {
         let mut input = input(Vec::new());
+        input.ocr_entries = Some(10_001);
         input.last_preview = Some(PreviewTiming {
             operation: "rfi.group_files".to_string(),
             milliseconds: 120,
@@ -265,6 +287,19 @@ mod tests {
         let value: Value = serde_json::from_str(&bundle.content).unwrap();
         assert_eq!(value["lastPreview"]["stages"]["file_group_analysis"], 100);
         assert_eq!(value["lastPreview"]["ocrReused"], 24);
+        assert_eq!(
+            serde_json::to_value(bundle).unwrap()["cacheStats"],
+            serde_json::json!({"entries":10000,"truncated":true,"reused":24,"analyzed":1})
+        );
+    }
+
+    #[test]
+    fn cache_stats_distinguish_missing_data_from_zero() {
+        let bundle = build_bundle(input(Vec::new())).unwrap();
+        assert_eq!(
+            serde_json::to_value(bundle).unwrap()["cacheStats"],
+            serde_json::json!({"entries":null,"truncated":false,"reused":null,"analyzed":null})
+        );
     }
 
     #[test]

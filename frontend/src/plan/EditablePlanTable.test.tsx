@@ -28,7 +28,12 @@ describe("EditablePlanTable group selection", () => {
     );
     expect(groupReads).toBeLessThan(rows.length * 10);
     expect(screen.getAllByRole("row").every((row) => !row.hasAttribute("tabindex"))).toBe(true);
-    expect(screen.getAllByRole("checkbox")).toHaveLength(rows.length + 1);
+    // Each page has one select-all control plus a checkbox per mounted row.
+    expect(screen.getAllByRole("checkbox")).toHaveLength(51);
+    fireEvent.click(screen.getByText(s.t("review.page.next")));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(rows.length - 50 + 1);
+    expect(screen.getByLabelText(s.t("editor.selectRow", { row: 80 }))).toBeVisible();
+    expect(screen.getAllByRole("row").every((row) => !row.hasAttribute("tabindex"))).toBe(true);
   });
 
   it("names the group button by its action, not by the row count", () => {

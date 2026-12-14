@@ -255,6 +255,7 @@ impl BackendRouter {
             })
             .map(|(_, timing)| timing.clone());
         let printer = self.native.printer_diagnostics();
+        let native = Arc::clone(&self.native);
         tauri::async_runtime::spawn_blocking(move || {
             let ocr = NativeOcr::discover();
             let (ocr_available, ocr_language_data_available) = ocr.support_status();
@@ -264,6 +265,10 @@ impl BackendRouter {
                 platform_arch: std::env::consts::ARCH.to_string(),
                 ocr_available,
                 ocr_language_data_available,
+                ocr_entries: auth
+                    .user
+                    .filter(|_| auth.allowed)
+                    .and_then(|user| native.ocr_cache_entries(&user.id)),
                 recent_error_codes,
                 printer,
                 last_preview,

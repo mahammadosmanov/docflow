@@ -5,6 +5,13 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.6.0 - 2026-12-14
+
+### Changed
+
+- Render up to 50 editable rows at a time. Keep keyboard navigation and selection across pages. Select All includes all matching rows, not just the current page. Approval still covers the full plan.
+- Show the current user's stored OCR entry count and last preview reuse in diagnostics. Separate template draft state from layout.
+
 ## 2.5.0 - 2026-12-13
 
 ### Added
