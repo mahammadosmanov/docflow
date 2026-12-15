@@ -1,6 +1,6 @@
 [package]
 name = "docflow"
-version = "2.8.0"
+version = "2.8.1"
 description = "Safe desktop document automation"
 authors = ["DocFlow"]
 edition = "2024"

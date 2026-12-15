@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.8.1 - 2026-12-15
+
+### Fixed
+
+- Fix the Linux lint check for the macOS and Windows PNG decoder. Version 2.8.0 was not tagged or published.
+
 ## 2.8.0 - 2026-12-15
 
 ### Changed

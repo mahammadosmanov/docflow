@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.8.0",
+  "currentVersion": "2.8.1",
   "releases": [
+    {
+      "version": "2.8.1",
+      "tag": "v2.8.1",
+      "date": "2026-12-15",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Speed up RFI recognition without changing results; fix the Linux lint check"
+    },
     {
       "version": "2.8.0",
       "tag": "v2.8.0",
       "date": "2026-12-15",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Reduce repeated OCR work and add image-based recognition benchmarks"
     },
     {

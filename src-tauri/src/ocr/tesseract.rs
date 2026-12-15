@@ -1,6 +1,6 @@
 use super::*;
 
-use std::io::{BufRead, Cursor, Seek};
+use std::io::{BufRead, Seek};
 
 #[cfg(windows)]
 pub(super) fn metadata_is_reparse_point(metadata: &fs::Metadata) -> bool {
@@ -63,8 +63,9 @@ pub(crate) fn read_png_gray(path: &Path) -> Result<GrayImage, String> {
     read_png_gray_reader(BufReader::new(file), 100_000_000)
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn read_png_gray_bytes(bytes: &[u8]) -> Result<GrayImage, String> {
-    read_png_gray_reader(Cursor::new(bytes), 100_000_000)
+    read_png_gray_reader(std::io::Cursor::new(bytes), 100_000_000)
 }
 
 fn read_png_gray_reader<R: BufRead + Seek>(
@@ -498,7 +499,7 @@ mod tests {
         writer.write_image_data(&[0; 4]).unwrap();
         writer.finish().unwrap();
 
-        let error = read_png_gray_reader(Cursor::new(bytes), 3).unwrap_err();
+        let error = read_png_gray_reader(std::io::Cursor::new(bytes), 3).unwrap_err();
         assert_eq!(error, "OCR PNG exceeds the pixel limit");
     }
 
