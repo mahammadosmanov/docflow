@@ -1,5 +1,7 @@
 use super::*;
 
+use std::io::{BufRead, Cursor, Seek};
+
 #[cfg(windows)]
 pub(super) fn metadata_is_reparse_point(metadata: &fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
@@ -57,13 +59,29 @@ pub(crate) struct GrayImage {
 }
 
 pub(crate) fn read_png_gray(path: &Path) -> Result<GrayImage, String> {
-    const MAX_PIXELS: usize = 100_000_000;
     let file = fs::File::open(path).map_err(|error| format!("OCR image open: {error}"))?;
-    let mut decoder = png::Decoder::new(BufReader::new(file));
+    read_png_gray_reader(BufReader::new(file), 100_000_000)
+}
+
+pub(crate) fn read_png_gray_bytes(bytes: &[u8]) -> Result<GrayImage, String> {
+    read_png_gray_reader(Cursor::new(bytes), 100_000_000)
+}
+
+fn read_png_gray_reader<R: BufRead + Seek>(
+    reader: R,
+    max_pixels: usize,
+) -> Result<GrayImage, String> {
+    let mut decoder = png::Decoder::new(reader);
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder
         .read_info()
         .map_err(|error| format!("OCR PNG header: {error}"))?;
+    let width = usize::try_from(reader.info().width).map_err(|_| "OCR PNG width is invalid")?;
+    let height = usize::try_from(reader.info().height).map_err(|_| "OCR PNG height is invalid")?;
+    let pixel_count = width
+        .checked_mul(height)
+        .filter(|count| *count > 0 && *count <= max_pixels)
+        .ok_or_else(|| "OCR PNG exceeds the pixel limit".to_string())?;
     let buffer_size = reader
         .output_buffer_size()
         .ok_or("OCR PNG size is invalid")?;
@@ -71,12 +89,6 @@ pub(crate) fn read_png_gray(path: &Path) -> Result<GrayImage, String> {
     let info = reader
         .next_frame(&mut buffer)
         .map_err(|error| format!("OCR PNG pixels: {error}"))?;
-    let width = usize::try_from(info.width).map_err(|_| "OCR PNG width is invalid")?;
-    let height = usize::try_from(info.height).map_err(|_| "OCR PNG height is invalid")?;
-    let pixel_count = width
-        .checked_mul(height)
-        .filter(|count| *count > 0 && *count <= MAX_PIXELS)
-        .ok_or_else(|| "OCR PNG exceeds the pixel limit".to_string())?;
     let input = &buffer[..info.buffer_size()];
     let mut pixels = Vec::with_capacity(pixel_count);
     match info.color_type {
@@ -125,6 +137,71 @@ pub(super) fn composite_white(value: u8, alpha: u8) -> u8 {
 }
 
 pub(super) fn adaptive_threshold(
+    image: &GrayImage,
+    band: f64,
+    block: usize,
+    constant: i32,
+) -> Result<GrayImage, String> {
+    if image.width == 0
+        || image.height == 0
+        || image.pixels.len() != image.width.saturating_mul(image.height)
+        || !(0.0 < band && band <= 1.0)
+        || block < 3
+        || block.is_multiple_of(2)
+    {
+        return Err("adaptive OCR preprocessing parameters are invalid".to_string());
+    }
+    let height = ((image.height as f64 * band) as usize).max(1);
+    let pixel_count = image
+        .width
+        .checked_mul(height)
+        .ok_or_else(|| "adaptive OCR band is too large".to_string())?;
+    let kernel = gaussian_kernel(block);
+    let radius = (block / 2) as isize;
+    let mut horizontal = vec![0.0_f32; pixel_count];
+    let mut padded = vec![0_u8; image.width + block - 1];
+    for row in 0..height {
+        for (column, value) in padded.iter_mut().enumerate() {
+            *value = image.pixels
+                [row * image.width + reflect_101(column as isize - radius, image.width)];
+        }
+        let horizontal_row = &mut horizontal[row * image.width..(row + 1) * image.width];
+        for (offset, weight) in kernel.iter().enumerate() {
+            for (value, source) in horizontal_row.iter_mut().zip(&padded[offset..]) {
+                *value += f32::from(*source) * weight;
+            }
+        }
+    }
+    let mut pixels = vec![0_u8; pixel_count];
+    let mut vertical = vec![0.0_f32; image.width];
+    for row in 0..height {
+        vertical.fill(0.0);
+        for (offset, weight) in kernel.iter().enumerate() {
+            let source_row = reflect_101(row as isize + offset as isize - radius, height);
+            let source = &horizontal[source_row * image.width..(source_row + 1) * image.width];
+            for (mean, value) in vertical.iter_mut().zip(source) {
+                *mean += *value * weight;
+            }
+        }
+        let output = &mut pixels[row * image.width..(row + 1) * image.width];
+        let source = &image.pixels[row * image.width..(row + 1) * image.width];
+        for ((output, source), mean) in output.iter_mut().zip(source).zip(&vertical) {
+            *output = if f32::from(*source) > *mean - constant as f32 {
+                255
+            } else {
+                0
+            };
+        }
+    }
+    Ok(GrayImage {
+        width: image.width,
+        height,
+        pixels,
+    })
+}
+
+#[cfg(test)]
+fn adaptive_threshold_scalar(
     image: &GrayImage,
     band: f64,
     block: usize,
@@ -361,6 +438,8 @@ pub(super) fn run_tesseract_with_whitelist(
                 return Err(OcrFailure::Document("Tesseract timed out".to_string()));
             }
             Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
                 return Err(OcrFailure::Document(format!(
                     "Tesseract status failed: {error}"
                 )));
@@ -392,8 +471,100 @@ pub(super) fn tesseract_windows_creation_flags() -> u32 {
 pub(super) fn configure_tesseract_process(command: &mut Command) {
     use std::os::windows::process::CommandExt;
 
-    command.creation_flags(tesseract_windows_creation_flags());
+    command
+        .creation_flags(tesseract_windows_creation_flags())
+        .env("OMP_NUM_THREADS", "1")
+        .env("OMP_THREAD_LIMIT", "1");
 }
 
 #[cfg(not(windows))]
-pub(super) fn configure_tesseract_process(_command: &mut Command) {}
+pub(super) fn configure_tesseract_process(command: &mut Command) {
+    command
+        .env("OMP_NUM_THREADS", "1")
+        .env("OMP_THREAD_LIMIT", "1");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn png_pixel_limit_rejects_before_decoding_pixels() {
+        let mut bytes = Vec::new();
+        let mut encoder = png::Encoder::new(&mut bytes, 2, 2);
+        encoder.set_color(png::ColorType::Grayscale);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().unwrap();
+        writer.write_image_data(&[0; 4]).unwrap();
+        writer.finish().unwrap();
+
+        let error = read_png_gray_reader(Cursor::new(bytes), 3).unwrap_err();
+        assert_eq!(error, "OCR PNG exceeds the pixel limit");
+    }
+
+    #[test]
+    fn adaptive_threshold_matches_scalar_reference() {
+        for width in [1, 2, 3, 5, 8, 13, 31] {
+            for height in [1, 2, 3, 7, 17] {
+                let image = GrayImage {
+                    width,
+                    height,
+                    pixels: (0..width * height)
+                        .map(|index| {
+                            (index as u8)
+                                .wrapping_mul(37)
+                                .wrapping_add(((index / width) as u8).wrapping_mul(19))
+                        })
+                        .collect(),
+                };
+                for band in [0.1, 0.35, 0.5, 0.99, 1.0] {
+                    for block in [3, 5, 31, 41] {
+                        let optimized = adaptive_threshold(&image, band, block, 10).unwrap();
+                        let scalar = adaptive_threshold_scalar(&image, band, block, 10).unwrap();
+                        assert_eq!(
+                            optimized, scalar,
+                            "width={width}, height={height}, band={band}, block={block}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "isolated throughput comparison"]
+    fn adaptive_threshold_throughput_comparison() {
+        let width = 1600;
+        let height = 1200;
+        let image = GrayImage {
+            width,
+            height,
+            pixels: (0..width * height)
+                .map(|index| {
+                    (index as u8)
+                        .wrapping_mul(37)
+                        .wrapping_add(((index / width) as u8).wrapping_mul(19))
+                })
+                .collect(),
+        };
+        const ITERATIONS: usize = 3;
+
+        let started = std::time::Instant::now();
+        let scalar = std::array::from_fn::<_, ITERATIONS, _>(|_| {
+            std::hint::black_box(adaptive_threshold_scalar(&image, 0.5, 41, 10).unwrap())
+        });
+        let scalar_elapsed = started.elapsed();
+
+        let started = std::time::Instant::now();
+        let optimized = std::array::from_fn::<_, ITERATIONS, _>(|_| {
+            std::hint::black_box(adaptive_threshold(&image, 0.5, 41, 10).unwrap())
+        });
+        let optimized_elapsed = started.elapsed();
+
+        assert_eq!(optimized, scalar);
+        println!(
+            "adaptive_threshold scalar={scalar_elapsed:?} optimized={optimized_elapsed:?} speedup={:.2}x",
+            scalar_elapsed.as_secs_f64() / optimized_elapsed.as_secs_f64()
+        );
+    }
+}

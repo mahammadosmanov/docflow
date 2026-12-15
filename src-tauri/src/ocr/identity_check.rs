@@ -30,13 +30,11 @@ impl NativeOcr {
         let pdf = PdfOcrSession::open(source)?;
         let temporary = tempfile::tempdir()
             .map_err(|error| OcrFailure::Document(format!("identity check temp: {error}")))?;
-        let rendered = temporary.path().join("page.png");
-        pdf.render_page_png(source, &rendered, CHECK_DPI, page_index)
+        let page = pdf
+            .render_page_gray(source, CHECK_DPI, page_index)
             .map_err(OcrFailure::Document)?;
-        let page = read_png_gray(&rendered).map_err(OcrFailure::Document)?;
         for (attempt, direction) in [0_i64, 90, 180, 270].into_iter().enumerate() {
-            let oriented = rotate_gray_clockwise(&page, direction).map_err(OcrFailure::Document)?;
-            let band = cover_top_band(&oriented).map_err(OcrFailure::Document)?;
+            let band = oriented_cover_top_band(&page, direction).map_err(OcrFailure::Document)?;
             if !band_has_text_cues(&band) {
                 continue;
             }

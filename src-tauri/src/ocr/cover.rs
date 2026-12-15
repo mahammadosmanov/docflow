@@ -223,6 +223,44 @@ pub(super) fn cover_top_band(image: &GrayImage) -> Result<GrayImage, String> {
         pixels: pixels.to_vec(),
     })
 }
+
+pub(super) fn oriented_cover_top_band(
+    image: &GrayImage,
+    direction: i64,
+) -> Result<GrayImage, String> {
+    let (width, oriented_height) = match direction {
+        0 => return cover_top_band(image),
+        180 => (image.width, image.height),
+        90 | 270 => (image.height, image.width),
+        _ => return Err("OCR fallback rotation is not a right angle".to_string()),
+    };
+    let height = oriented_height.saturating_mul(FAST_COVER_TOP_PERCENT) / 100;
+    let height = height.max(1).min(oriented_height);
+    if image.width.checked_mul(image.height) != Some(image.pixels.len()) {
+        return Err("cover band pixels are incomplete".to_string());
+    }
+    let pixel_count = width
+        .checked_mul(height)
+        .ok_or_else(|| "cover band is too large".to_string())?;
+    let mut pixels = Vec::with_capacity(pixel_count);
+    for output_y in 0..height {
+        for output_x in 0..width {
+            let (source_x, source_y) = match direction {
+                90 => (output_y, image.height - 1 - output_x),
+                180 => (image.width - 1 - output_x, image.height - 1 - output_y),
+                270 => (image.width - 1 - output_y, output_x),
+                _ => unreachable!(),
+            };
+            pixels.push(image.pixels[source_y * image.width + source_x]);
+        }
+    }
+    Ok(GrayImage {
+        width,
+        height,
+        pixels,
+    })
+}
+
 pub(super) fn band_has_text_cues(band: &GrayImage) -> bool {
     // A cover header at 150 DPI contains several lines of black text on white background:
     // "SUNRISE PROJECT", "REQUEST FOR INSPECTION", and the RFI code.
@@ -243,8 +281,7 @@ fn read_cover_at_resolution(
     dpi: i32,
     temporary: &Path,
 ) -> Result<(CoverSignals, Option<OcrRead>), OcrFailure> {
-    let oriented = rotate_gray_clockwise(image, direction).map_err(OcrFailure::Document)?;
-    let band = cover_top_band(&oriented).map_err(OcrFailure::Document)?;
+    let band = oriented_cover_top_band(image, direction).map_err(OcrFailure::Document)?;
     if !band_has_text_cues(&band) {
         return Ok((CoverSignals::default(), None));
     }
@@ -349,10 +386,8 @@ pub(super) fn read_fast_cover_page(
     let temporary = tempfile::tempdir()
         .map_err(|error| OcrFailure::Document(format!("cover OCR temp directory: {error}")))?;
     let render = |dpi| {
-        let path = temporary.path().join(format!("cover-{dpi}.png"));
-        pdf.render_page_png(source, &path, dpi, page_index)
-            .map_err(OcrFailure::Document)?;
-        read_png_gray(&path).map_err(OcrFailure::Document)
+        pdf.render_page_gray(source, dpi, page_index)
+            .map_err(OcrFailure::Document)
     };
     let image = render(FAST_COVER_DPI)?;
     let mut verification_images = HashMap::new();

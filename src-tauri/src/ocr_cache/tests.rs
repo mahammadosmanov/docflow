@@ -4,6 +4,9 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
+
 use super::*;
 use crate::rfi_code::find;
 
@@ -104,6 +107,128 @@ fn a_changed_file_is_read_again() {
     CachingOcr::new(&inner, &f.index, "owner", &f.root)
         .read_identity_page(&path, 0)
         .unwrap();
+    assert_eq!(inner.identity.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn a_changed_file_is_read_again_within_one_run() {
+    let f = fixture();
+    let inner = CountingOcr::new(false);
+    let path = f.root.join("a.pdf");
+    let cache = CachingOcr::new(&inner, &f.index, "owner", &f.root);
+    cache.read_identity_page(&path, 0).unwrap();
+    fs::write(&path, b"changed content").unwrap();
+    cache.read_identity_page(&path, 0).unwrap();
+    assert_eq!(inner.identity.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn identical_pdf_first_pages_reuse_only_within_matching_run_context() {
+    let f = fixture();
+    let second = f.root.join("b.pdf");
+    fs::write(&second, b"one").unwrap();
+    let inner = CountingOcr::new(false);
+    let cache = CachingOcr::new(&inner, &f.index, "owner", &f.root);
+
+    let first = cache.read_identity_page(&f.root.join("a.pdf"), 0).unwrap();
+    let duplicate = cache.read_identity_page(&second, 0).unwrap();
+    assert_eq!(duplicate, first);
+    assert_eq!(inner.identity.load(Ordering::SeqCst), 1);
+
+    cache.read_identity_page(&f.root.join("a.pdf"), 1).unwrap();
+    cache.read_identity_page(&second, 1).unwrap();
+    assert_eq!(inner.identity.load(Ordering::SeqCst), 3);
+}
+
+#[test]
+fn duplicate_hash_cache_is_bounded_per_wrapper() {
+    let f = fixture();
+    let inner = CountingOcr::new(false);
+    let cache = CachingOcr::new(&inner, &f.index, "owner", &f.root);
+
+    for index in 0..=MAX_DUPLICATE_ENTRIES {
+        let path = f.root.join(format!("{index}.pdf"));
+        fs::write(&path, index.to_string()).unwrap();
+        cache.read_identity_page(&path, 0).unwrap();
+    }
+
+    assert_eq!(lock(&cache.duplicates).len(), MAX_DUPLICATE_ENTRIES);
+}
+
+#[test]
+fn duplicate_hash_cache_does_not_cross_wrappers() {
+    let f = fixture();
+    let inner = CountingOcr::new(false);
+    let path = f.root.join("a.pdf");
+    let first = CachingOcr::new(&inner, &f.index, "owner", &f.root)
+        .read_identity_page(&path, 0)
+        .unwrap();
+    let other = f.root.join("other.pdf");
+    fs::copy(&path, &other).unwrap();
+    let second = CachingOcr::new(&inner, &f.index, "owner", &f.root)
+        .read_identity_page(&other, 0)
+        .unwrap();
+
+    assert_eq!(first, second);
+    assert_eq!(inner.identity.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn changed_duplicate_source_is_not_reused() {
+    let f = fixture();
+    let second = f.root.join("b.pdf");
+    fs::write(&second, b"one").unwrap();
+    let inner = CountingOcr::new(false);
+    let cache = CachingOcr::new(&inner, &f.index, "owner", &f.root);
+    let first = cache.read_identity_page(&f.root.join("a.pdf"), 0).unwrap();
+
+    fs::write(f.root.join("a.pdf"), b"changed").unwrap();
+    let changed = cache.read_identity_page(&f.root.join("a.pdf"), 0).unwrap();
+    let duplicate = cache.read_identity_page(&second, 0).unwrap();
+
+    assert_eq!(first, changed);
+    assert_eq!(changed, duplicate);
+    assert_eq!(inner.identity.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn oversized_pdf_is_not_hashed_for_duplicate_reuse() {
+    let f = fixture();
+    let second = f.root.join("b.pdf");
+    let size = MAX_DUPLICATE_HASH_BYTES + 1;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(f.root.join("a.pdf"))
+        .unwrap()
+        .set_len(size)
+        .unwrap();
+    fs::File::create(&second).unwrap().set_len(size).unwrap();
+    let inner = CountingOcr::new(false);
+    let cache = CachingOcr::new(&inner, &f.index, "owner", &f.root);
+
+    cache.read_identity_page(&f.root.join("a.pdf"), 0).unwrap();
+    cache.read_identity_page(&second, 0).unwrap();
+
+    assert_eq!(inner.identity.load(Ordering::SeqCst), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlink_components_bypass_duplicate_hash_cache() {
+    let f = fixture();
+    let canonical_root = fs::canonicalize(&f.root).unwrap();
+    let linked = canonical_root.join("linked");
+    let linked_again = canonical_root.join("linked-again");
+    symlink(&f.root, &linked).unwrap();
+    symlink(&f.root, &linked_again).unwrap();
+    let inner = CountingOcr::new(false);
+    let cache = CachingOcr::new(&inner, &f.index, "owner", &canonical_root);
+
+    cache.read_identity_page(&linked.join("a.pdf"), 0).unwrap();
+    cache
+        .read_identity_page(&linked_again.join("a.pdf"), 0)
+        .unwrap();
+
     assert_eq!(inner.identity.load(Ordering::SeqCst), 2);
 }
 

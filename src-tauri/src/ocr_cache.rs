@@ -7,6 +7,7 @@
 
 use std::{
     collections::HashMap,
+    fs,
     path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard,
@@ -17,6 +18,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    cap_fs::{CapabilityRoot, DirectoryAccess, file_identity, sha256_stream},
     contracts::Plan,
     operations::process_scans::{OcrAdapter, OcrFailure, OcrRead},
     rfi_code::{RfiMatch, RfiMethod},
@@ -28,6 +30,8 @@ mod tests;
 
 const OPERATION: &str = "ocr.page_cache";
 pub(crate) const ENTRY_DISPLAY_LIMIT: u32 = 10_000;
+const MAX_DUPLICATE_ENTRIES: usize = 256;
+const MAX_DUPLICATE_HASH_BYTES: u64 = 32 * 1024 * 1024;
 
 pub(crate) fn stored_entries(index: &ScanIndex, owner: &str) -> Option<u32> {
     index.entry_count(owner, OPERATION, ENTRY_DISPLAY_LIMIT + 1)
@@ -117,8 +121,9 @@ pub struct CachingOcr<'a, A: OcrAdapter> {
     owner_id: String,
     root: PathBuf,
     engine_revision: Option<String>,
+    guarded_root: Option<CapabilityRoot>,
     runs: Mutex<HashMap<Mode, Option<ScanRun<'a>>>>,
-    fingerprints: Mutex<HashMap<PathBuf, Option<FileFingerprint>>>,
+    duplicates: Mutex<HashMap<(Mode, String), OcrRead>>,
     reused: AtomicU64,
     analyzed: AtomicU64,
 }
@@ -131,14 +136,16 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl<'a, A: OcrAdapter> CachingOcr<'a, A> {
     pub fn new(inner: &'a A, index: &'a ScanIndex, owner_id: &str, root: &Path) -> Self {
+        let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         Self {
             inner,
             index,
             owner_id: owner_id.to_string(),
-            root: std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf()),
+            guarded_root: CapabilityRoot::open_with_access(&root, DirectoryAccess::ReadOnly).ok(),
+            root,
             engine_revision: inner.cache_engine_revision(),
             runs: Mutex::new(HashMap::new()),
-            fingerprints: Mutex::new(HashMap::new()),
+            duplicates: Mutex::new(HashMap::new()),
             reused: AtomicU64::new(0),
             analyzed: AtomicU64::new(0),
         }
@@ -176,11 +183,67 @@ impl<'a, A: OcrAdapter> CachingOcr<'a, A> {
     }
 
     fn fingerprint(&self, path: &Path) -> Option<FileFingerprint> {
-        let mut known = lock(&self.fingerprints);
-        known
-            .entry(path.to_path_buf())
-            .or_insert_with(|| FileFingerprint::read(path).ok())
-            .clone()
+        FileFingerprint::read(path).ok()
+    }
+
+    fn duplicate_eligible(&self, path: &Path, page_index: usize) -> bool {
+        page_index == 0
+            && path
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
+    }
+
+    fn stable_hash(
+        &self,
+        path: &Path,
+        expected: &FileFingerprint,
+    ) -> Option<(String, FileFingerprint)> {
+        let guarded_path = self.guarded_path(path)?;
+        let anchored = self
+            .guarded_root
+            .as_ref()?
+            .authorize(&guarded_path)
+            .ok()?
+            .anchor()
+            .ok()?;
+        let file = anchored.open_read().ok()?;
+        if file_identity(&file).ok()? != expected.identity {
+            return None;
+        }
+        if file.metadata().ok()?.len() > MAX_DUPLICATE_HASH_BYTES {
+            return None;
+        }
+        let hash = sha256_stream(&file).ok()?;
+        let current = FileFingerprint::read(path).ok()?;
+        (current == *expected).then_some((hash, current))
+    }
+
+    fn guarded_path(&self, path: &Path) -> Option<PathBuf> {
+        if !path.is_absolute() {
+            return None;
+        }
+        let canonical = fs::canonicalize(path).ok()?;
+        if !canonical.starts_with(&self.root) {
+            return None;
+        }
+        let mut component = PathBuf::new();
+        for part in path.components() {
+            component.push(part.as_os_str());
+            if fs::symlink_metadata(&component)
+                .ok()?
+                .file_type()
+                .is_symlink()
+                && {
+                    let resolved = fs::canonicalize(&component).ok()?;
+                    resolved == self.root
+                        || resolved.starts_with(&self.root)
+                        || !self.root.starts_with(&resolved)
+                }
+            {
+                return None;
+            }
+        }
+        Some(canonical)
     }
 
     fn with_run<T>(&self, mode: Mode, action: impl FnOnce(&ScanRun<'a>) -> Option<T>) -> Option<T> {
@@ -222,8 +285,46 @@ impl<'a, A: OcrAdapter> CachingOcr<'a, A> {
             self.reused.fetch_add(1, Ordering::Relaxed);
             return Ok(hit);
         }
+
+        let duplicate_hash = (self.engine_revision.is_some()
+            && self.duplicate_eligible(path, page_index))
+        .then(|| self.stable_hash(path, &fingerprint))
+        .flatten();
+        if let Some((hash, _)) = &duplicate_hash {
+            let duplicate_key = (mode, hash.clone());
+            if let Some(hit) = lock(&self.duplicates).get(&duplicate_key).cloned() {
+                self.reused.fetch_add(1, Ordering::Relaxed);
+                return Ok(hit);
+            }
+        }
+
         let fresh = read()?;
         self.analyzed.fetch_add(1, Ordering::Relaxed);
+
+        if let Some((hash, _)) = duplicate_hash {
+            let Some((post_hash, post_fingerprint)) = self.stable_hash(path, &fingerprint) else {
+                return Ok(fresh);
+            };
+            if post_hash != hash {
+                return Ok(fresh);
+            }
+            let duplicate_key = (mode, hash);
+            let recorded = self.with_run(mode, |run| {
+                run.record_success(&key, &post_fingerprint, &CachedRead::from_read(&fresh))
+                    .ok()
+            });
+            if recorded.is_some() {
+                let mut duplicates = lock(&self.duplicates);
+                if duplicates.len() >= MAX_DUPLICATE_ENTRIES
+                    && let Some(key) = duplicates.keys().next().cloned()
+                {
+                    duplicates.remove(&key);
+                }
+                duplicates.insert(duplicate_key, fresh.clone());
+            }
+            return Ok(fresh);
+        }
+
         let _ = self.with_run(mode, |run| {
             run.record_success(&key, &fingerprint, &CachedRead::from_read(&fresh))
                 .ok()

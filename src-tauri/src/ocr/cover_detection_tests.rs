@@ -38,6 +38,21 @@ fn fast_cover_requires_heading_template_mark_and_one_strict_identity() {
 }
 
 #[test]
+fn oriented_cover_band_matches_full_rotation_for_odd_sizes() {
+    let image = GrayImage {
+        width: 5,
+        height: 7,
+        pixels: (0..35).map(|pixel| pixel as u8).collect(),
+    };
+
+    for direction in [0, 90, 180, 270] {
+        let expected = cover_top_band(&rotate_gray_clockwise(&image, direction).unwrap()).unwrap();
+        let actual = oriented_cover_top_band(&image, direction).unwrap();
+        assert_eq!(actual, expected, "direction={direction}");
+    }
+}
+
+#[test]
 fn fast_cover_recognizes_ocr_clv_as_civ_with_alias_evidence() {
     let text = concat!(
         "SUNRISE PROJECT\n",

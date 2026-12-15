@@ -5,6 +5,15 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.8.0 - 2026-12-15
+
+### Changed
+
+- Reduce image copying and temporary file use during RFI cover recognition. Keep the two visible reads and send conflicting evidence to Review.
+- On macOS, convert opaque RGB page images directly to grayscale. Keep PNG decoding for other formats.
+- Process image rows in sequence during adaptive thresholding. Limit nested OCR threads and reuse first-page results for identical PDFs up to 32 MiB in the same preview.
+- Add image-based OCR measurements. Generated pages do not establish accuracy on operator documents.
+
 ## 2.7.0 - 2026-12-14
 
 ### Added

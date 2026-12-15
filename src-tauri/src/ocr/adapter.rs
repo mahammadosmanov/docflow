@@ -58,12 +58,17 @@ impl OcrAdapter for NativeOcr {
         for (index, attempt) in OCR_CASCADE.iter().enumerate() {
             if let std::collections::hash_map::Entry::Vacant(entry) = gray_cache.entry(attempt.dpi)
             {
-                let rendered = temporary
-                    .path()
-                    .join(format!("page-{page_index}-{}.png", attempt.dpi));
-                pdf.render_page_png(path, &rendered, attempt.dpi, page_index)
-                    .map_err(OcrFailure::Document)?;
-                entry.insert(read_png_gray(&rendered).map_err(OcrFailure::Document)?);
+                entry.insert(
+                    pdf.render_page_gray(path, attempt.dpi, page_index)
+                        .map_err(OcrFailure::Document)?,
+                );
+            }
+            if is_exact_white(
+                gray_cache
+                    .get(&attempt.dpi)
+                    .expect("render cache contains the requested DPI"),
+            ) {
+                continue;
             }
             let thresholded = adaptive_threshold(
                 gray_cache
@@ -107,12 +112,17 @@ impl OcrAdapter for NativeOcr {
 
         for (index, dpi) in RAW_FALLBACK_DPI.into_iter().enumerate() {
             if let std::collections::hash_map::Entry::Vacant(entry) = gray_cache.entry(dpi) {
-                let rendered = temporary
-                    .path()
-                    .join(format!("page-{page_index}-{dpi}.png"));
-                pdf.render_page_png(path, &rendered, dpi, page_index)
-                    .map_err(OcrFailure::Document)?;
-                entry.insert(read_png_gray(&rendered).map_err(OcrFailure::Document)?);
+                entry.insert(
+                    pdf.render_page_gray(path, dpi, page_index)
+                        .map_err(OcrFailure::Document)?,
+                );
+            }
+            if is_exact_white(
+                gray_cache
+                    .get(&dpi)
+                    .expect("render cache contains every fallback DPI"),
+            ) {
+                continue;
             }
             let image = temporary.path().join(format!("raw-{dpi}.pgm"));
             write_pgm(
@@ -172,6 +182,10 @@ impl OcrAdapter for NativeOcr {
             )
         )
     }
+}
+
+fn is_exact_white(image: &GrayImage) -> bool {
+    !image.pixels.is_empty() && image.pixels.iter().all(|pixel| *pixel == u8::MAX)
 }
 
 pub(super) fn cover_recovery_read(
@@ -370,4 +384,16 @@ pub(super) fn select_rfi_consensus(
     }
     matched.confidence = CONSENSUS_CONFIDENCE;
     Some((matched, identity_votes, dpis.len()))
+}
+
+#[test]
+fn only_exact_white_images_are_skipped() {
+    let mut image = GrayImage {
+        width: 3,
+        height: 2,
+        pixels: vec![255; 6],
+    };
+    assert!(is_exact_white(&image));
+    image.pixels[4] = 254;
+    assert!(!is_exact_white(&image));
 }

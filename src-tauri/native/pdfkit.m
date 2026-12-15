@@ -4,6 +4,58 @@
 #include <stdlib.h>
 #include <string.h>
 
+static int render_page_bitmap(PDFDocument *document, size_t pageIndex, int dpi,
+                              NSBitmapImageRep **output) {
+    if (document == nil || output == NULL || dpi < 72 || dpi > 600) {
+        return -1;
+    }
+    if (pageIndex >= document.pageCount) {
+        return -2;
+    }
+    *output = nil;
+    PDFPage *page = [document pageAtIndex:pageIndex];
+    NSRect bounds = [page boundsForBox:kPDFDisplayBoxCropBox];
+    CGFloat scale = ((CGFloat)dpi) / 72.0;
+    NSSize size = NSMakeSize(MAX(1.0, bounds.size.width * scale),
+                             MAX(1.0, bounds.size.height * scale));
+    if (!isfinite(size.width) || !isfinite(size.height) ||
+        size.width > 20000.0 || size.height > 20000.0 ||
+        size.width * size.height > 100000000.0) {
+        return -5;
+    }
+    NSImage *image = [page thumbnailOfSize:size forBox:kPDFDisplayBoxCropBox];
+    NSData *tiff = image.TIFFRepresentation;
+    if (tiff == nil) {
+        return -3;
+    }
+    NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:tiff];
+    if (bitmap == nil) {
+        return -3;
+    }
+    *output = bitmap;
+    return 0;
+}
+
+static int render_page_png_from_bitmap(NSBitmapImageRep *bitmap, NSData **output) {
+    if (bitmap == nil || output == NULL) {
+        return -3;
+    }
+    NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG
+                                         properties:@{}];
+    if (png == nil) {
+        return -4;
+    }
+    *output = png;
+    return 0;
+}
+
+static int render_page_png_data(PDFDocument *document, size_t pageIndex, int dpi,
+                                NSData **output) {
+    NSBitmapImageRep *bitmap = nil;
+    int status = render_page_bitmap(document, pageIndex, dpi, &bitmap);
+    return status == 0 ? render_page_png_from_bitmap(bitmap, output) : status;
+}
+
 void *docflow_pdf_session_open(const char *path) {
     if (path == NULL) {
         return NULL;
@@ -65,33 +117,123 @@ int docflow_pdf_session_render_page(void *reference, const char *output, int dpi
         if (outputPath == nil || pageIndex >= document.pageCount) {
             return -2;
         }
-        PDFPage *page = [document pageAtIndex:pageIndex];
-        NSRect bounds = [page boundsForBox:kPDFDisplayBoxCropBox];
-        CGFloat scale = ((CGFloat)dpi) / 72.0;
-        NSSize size = NSMakeSize(MAX(1.0, bounds.size.width * scale),
-                                 MAX(1.0, bounds.size.height * scale));
-        if (!isfinite(size.width) || !isfinite(size.height) ||
-            size.width > 20000.0 || size.height > 20000.0 ||
-            size.width * size.height > 100000000.0) {
-            return -5;
-        }
-        NSImage *image = [page thumbnailOfSize:size forBox:kPDFDisplayBoxCropBox];
-        NSData *tiff = image.TIFFRepresentation;
-        if (tiff == nil) {
-            return -3;
-        }
-        NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:tiff];
-        NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG
-                                           properties:@{}];
-        if (png == nil || ![png writeToFile:outputPath atomically:YES]) {
-            return -4;
+        NSData *png = nil;
+        int status = render_page_png_data(document, pageIndex, dpi, &png);
+        if (status != 0 || ![png writeToFile:outputPath atomically:YES]) {
+            return status != 0 ? status : -4;
         }
         return 0;
     }
 }
 
+int docflow_pdf_session_render_page_gray_bytes(void *reference, int dpi,
+                                               size_t pageIndex, unsigned char **output,
+                                               size_t *outputLength, size_t *width,
+                                               size_t *height, int *outputKind) {
+    if (reference == NULL || output == NULL || outputLength == NULL || width == NULL ||
+        height == NULL || outputKind == NULL) {
+        return -1;
+    }
+    *output = NULL;
+    *outputLength = 0;
+    *width = 0;
+    *height = 0;
+    *outputKind = 0;
+    @autoreleasepool {
+        PDFDocument *document = (__bridge PDFDocument *)reference;
+        NSBitmapImageRep *bitmap = nil;
+        int status = render_page_bitmap(document, pageIndex, dpi, &bitmap);
+        if (status != 0) {
+            return status;
+        }
+
+        const NSUInteger bitmapWidth = bitmap.pixelsWide;
+        const NSUInteger bitmapHeight = bitmap.pixelsHigh;
+        const NSUInteger maxPixels = 100000000U;
+        if (bitmapWidth == 0 || bitmapHeight == 0 ||
+            bitmapWidth > maxPixels / bitmapHeight) {
+            return -5;
+        }
+
+        const NSInteger stride = bitmap.bytesPerRow;
+        if (bitmap.hasAlpha && !bitmap.isPlanar && bitmap.bitsPerSample == 8 &&
+            bitmap.samplesPerPixel == 4 && bitmap.bitsPerPixel == 32 &&
+            bitmap.bitmapFormat == 0 &&
+            ([bitmap.colorSpaceName isEqualToString:NSDeviceRGBColorSpace] ||
+             [bitmap.colorSpaceName isEqualToString:NSCalibratedRGBColorSpace]) &&
+            stride >= (NSInteger)(bitmapWidth * 4) && (NSUInteger)stride <= SIZE_MAX / bitmapHeight) {
+            unsigned char *gray = malloc(bitmapWidth * bitmapHeight);
+            if (gray == NULL) {
+                return -7;
+            }
+            const unsigned char *pixels = bitmap.bitmapData;
+            BOOL opaque = pixels != NULL;
+            for (NSUInteger y = 0; opaque && y < bitmapHeight; ++y) {
+                const unsigned char *row = pixels + y * stride;
+                for (NSUInteger x = 0; x < bitmapWidth; ++x) {
+                    if (row[x * 4 + 3] != 255) {
+                        opaque = NO;
+                        break;
+                    }
+                }
+            }
+            if (opaque) {
+                for (NSUInteger y = 0; y < bitmapHeight; ++y) {
+                    const unsigned char *row = pixels + y * stride;
+                    unsigned char *grayRow = gray + y * bitmapWidth;
+                    for (NSUInteger x = 0; x < bitmapWidth; ++x) {
+                        const unsigned char *pixel = row + x * 4;
+                        grayRow[x] = (unsigned char)((77U * pixel[0] +
+                            150U * pixel[1] + 29U * pixel[2] + 128U) >> 8);
+                    }
+                }
+                *output = gray;
+                *outputLength = bitmapWidth * bitmapHeight;
+                *width = bitmapWidth;
+                *height = bitmapHeight;
+                *outputKind = 1;
+                return 0;
+            }
+            free(gray);
+        }
+
+        NSData *png = nil;
+        status = render_page_png_from_bitmap(bitmap, &png);
+        if (status != 0) {
+            return status;
+        }
+        if (png.length == 0 || png.length > maxPixels) {
+            return -6;
+        }
+        unsigned char *bytes = malloc(png.length);
+        if (bytes == NULL) {
+            return -7;
+        }
+        memcpy(bytes, png.bytes, png.length);
+        *output = bytes;
+        *outputLength = png.length;
+        *outputKind = 2;
+        return 0;
+    }
+}
+
+void docflow_pdfkit_free_bytes(unsigned char *value) {
+    free(value);
+}
+
 void docflow_pdfkit_free(char *value) {
     free(value);
+}
+
+/* Keep standalone rendering on the same PDFKit pipeline as session rendering. */
+static int render_page_png_file(PDFDocument *document, NSString *outputPath,
+                                int dpi, size_t pageIndex) {
+    NSData *png = nil;
+    int status = render_page_png_data(document, pageIndex, dpi, &png);
+    if (status != 0 || ![png writeToFile:outputPath atomically:YES]) {
+        return status != 0 ? status : -4;
+    }
+    return 0;
 }
 
 int docflow_pdf_render_page(const char *input, const char *output, int dpi,
@@ -104,31 +246,10 @@ int docflow_pdf_render_page(const char *input, const char *output, int dpi,
         NSString *outputPath = [NSString stringWithUTF8String:output];
         PDFDocument *document = [[PDFDocument alloc]
             initWithURL:[NSURL fileURLWithPath:inputPath]];
-        if (document == nil || document.isLocked || pageIndex >= document.pageCount) {
+        if (document == nil || document.isLocked) {
             return -2;
         }
-        PDFPage *page = [document pageAtIndex:pageIndex];
-        NSRect bounds = [page boundsForBox:kPDFDisplayBoxCropBox];
-        CGFloat scale = ((CGFloat)dpi) / 72.0;
-        NSSize size = NSMakeSize(MAX(1.0, bounds.size.width * scale),
-                                 MAX(1.0, bounds.size.height * scale));
-        if (!isfinite(size.width) || !isfinite(size.height) ||
-            size.width > 20000.0 || size.height > 20000.0 ||
-            size.width * size.height > 100000000.0) {
-            return -5;
-        }
-        NSImage *image = [page thumbnailOfSize:size forBox:kPDFDisplayBoxCropBox];
-        NSData *tiff = image.TIFFRepresentation;
-        if (tiff == nil) {
-            return -3;
-        }
-        NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:tiff];
-        NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG
-                                           properties:@{}];
-        if (png == nil || ![png writeToFile:outputPath atomically:YES]) {
-            return -4;
-        }
-        return 0;
+        return render_page_png_file(document, outputPath, dpi, pageIndex);
     }
 }
 
