@@ -493,7 +493,8 @@ textarea:focus-visible {
     padding-top: 4px;
     padding-bottom: calc(4px + env(safe-area-inset-bottom));
   }
-  .app-frame-content > .screen {
+  .app-frame-content > .screen,
+  .workspace-panel .screen {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
   .header-main {

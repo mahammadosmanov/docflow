@@ -1,5 +1,12 @@
 {
   "@@locale": "tr",
+  "batchReport.title": "Toplu işlem performansı",
+  "batchReport.elapsed": "Tarama süresi",
+  "batchReport.cacheReuse": "Yeniden kullanılan OCR okumaları",
+  "batchReport.freshWork": "Yeni OCR okumaları",
+  "batchReport.failed": "Hatalar",
+  "batchReport.slowestPhase": "Ölçülen en yavaş aşama",
+  "batchReport.prepare": "PDF dosyaları hazırlanıyor",
   "app.title": "DocFlow",
   "action.preview": "Önizle",
   "action.apply": "Uygula",
@@ -1335,6 +1342,7 @@
   "review.table.scope": "Filtreler yalnızca görünümü değiştirir. Onay, gizli değişiklikler dahil tüm planı kapsar.",
   "review.table.shortcuts": "Tabloda: J / K · sonraki / önceki satır · Alt+↓ · görünen bir sonraki sorun · Ctrl/⌘+F · ara",
   "review.compare.nextUnresolved": "Arşiv seçilmemiş sonraki satır",
+  "issues.nextUnresolved": "Sonraki çözülmemiş satır",
   "review.compare.zoomIn": "Yakınlaştır",
   "review.compare.zoomOut": "Uzaklaştır",
   "review.home.journals": "Yarım kalan işlemler: {count} · Sonucu bilinmeyenler: {unknown}",
@@ -1552,5 +1560,8 @@
   "pdfInspector.rangeValid": "Geçerli aralık: {count} sayfa",
   "pdfInspector.rangeInvalid": "Sayfa aralığı geçersiz.",
   "pdfInspector.truncated": "Yalnızca ilk {count} sayfanın döndürme bilgisi gösteriliyor.",
-  "pdfInspector.rotation": "Sayfa {number}: {rotation}° döndürme"
+  "pdfInspector.rotation": "Sayfa {number}: {rotation}° döndürme",
+  "workspace.openOperations": "Açık işlemler",
+  "workspace.closeConfirm": "Bu işlemi kapatıp önizlemeyi veya taslağı silmek istiyor musunuz?",
+  "workspace.close": "{name} işlemini kapat"
 }

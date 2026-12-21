@@ -1,5 +1,12 @@
 {
   "@@locale": "en",
+  "batchReport.title": "Batch performance",
+  "batchReport.elapsed": "Scan time",
+  "batchReport.cacheReuse": "Reused OCR reads",
+  "batchReport.freshWork": "New OCR reads",
+  "batchReport.failed": "Failures",
+  "batchReport.slowestPhase": "Slowest measured phase",
+  "batchReport.prepare": "Preparing PDFs",
   "app.title": "DocFlow",
   "action.preview": "Preview",
   "action.apply": "Apply",
@@ -1363,6 +1370,7 @@
   "review.table.scope": "Filters only change the view. Approval covers the full plan, including hidden changes.",
   "review.table.shortcuts": "In the table: J / K · next / previous row · Alt+↓ · next visible issue · Ctrl/⌘+F · search",
   "review.compare.nextUnresolved": "Next missing archive choice",
+  "issues.nextUnresolved": "Next unresolved row",
   "review.compare.zoomIn": "Zoom in",
   "review.compare.zoomOut": "Zoom out",
   "review.home.journals": "Interrupted operations: {count} · Unknown outcomes: {unknown}",
@@ -1580,5 +1588,8 @@
   "pdfInspector.rangeValid": "Valid range: {count} pages",
   "pdfInspector.rangeInvalid": "This page range is invalid.",
   "pdfInspector.truncated": "Showing the first {count} page rotations only.",
-  "pdfInspector.rotation": "Page {number}: {rotation}° rotation"
+  "pdfInspector.rotation": "Page {number}: {rotation}° rotation",
+  "workspace.openOperations": "Open operations",
+  "workspace.closeConfirm": "Close this operation and discard its preview or draft?",
+  "workspace.close": "Close {name}"
 }

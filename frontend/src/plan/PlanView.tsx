@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import {
   type RefObject,
+  useRef,
   useState,
 } from "react";
 import {
@@ -33,6 +34,7 @@ import {
 import {
   PlanExactEffects,
   PlanImpactSummary,
+  BatchPerformanceSummary,
   ScanIndexSummary,
 } from "./PlanSummaries";
 import { PlanIssues } from "./PlanIssues";
@@ -83,6 +85,7 @@ export function PlanView({
   focusRef?: RefObject<HTMLDivElement | null>;
 }) {
   const [warningFocusCode, setWarningFocusCode] = useState("");
+  const jumpToEditorRow = useRef<(index: number) => boolean>(() => false);
   const moves = plan.steps.filter((step) => step.kind !== "mkdir").length;
   const editor =
     plan.meta?.editor && typeof plan.meta.editor === "object"
@@ -114,6 +117,7 @@ export function PlanView({
           </div>
         )}
         <ScanIndexSummary plan={plan} s={s} />
+        <BatchPerformanceSummary plan={plan} s={s} />
         <PlanIssues
           key={plan.planId}
           plan={plan}
@@ -121,6 +125,7 @@ export function PlanView({
           rows={editorRows}
           canFocus={Boolean(onEditorRowsChange)}
           onCompare={setWarningFocusCode}
+          onJumpRow={(index) => jumpToEditorRow.current(index)}
           s={s}
         />
         {editor && editorRows && onEditorRowsChange ? (
@@ -138,6 +143,7 @@ export function PlanView({
                     rows={editorRows}
                     s={s}
                     onChange={onEditorRowsChange}
+                    onRegisterJump={(jump) => { jumpToEditorRow.current = jump; }}
                   />
                 </div>
                 <SignedPageComparison
@@ -155,6 +161,7 @@ export function PlanView({
                 rows={editorRows}
                 s={s}
                 onChange={onEditorRowsChange}
+                onRegisterJump={(jump) => { jumpToEditorRow.current = jump; }}
               />
             )}
             {plan.steps.length > 0 && <PlanExactEffects plan={plan} s={s} />}

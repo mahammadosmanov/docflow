@@ -53,11 +53,13 @@ export function EditablePlanTable({
   rows,
   s,
   onChange,
+  onRegisterJump,
 }: {
   editor: EditorMetadata;
   rows: Record<string, unknown>[];
   s: Strings;
   onChange: (rows: Record<string, unknown>[]) => void;
+  onRegisterJump?: (jumpToRow: (index: number) => boolean) => void;
 }) {
   const columns = Array.isArray(editor.columns)
     ? (editor.columns as EditorColumn[])
@@ -202,8 +204,9 @@ export function EditablePlanTable({
     if (next) onChange(next);
   };
 
-  const { tableRef, searchRef, pageRows, page, pages, setPage, followPosition } =
+  const { tableRef, searchRef, pageRows, page, pages, setPage, followPosition, jumpToRow, jumpNextIssue } =
     usePlanReviewKeys(filteredRowIndices, unresolved, editingIndex, setEditingIndex, filterMode === "review");
+  useEffect(() => onRegisterJump?.(jumpToRow), [onRegisterJump, jumpToRow]);
   const rowsHidden = filteredRowIndices.length !== rows.length;
   const move = (index: number, direction: -1 | 1) => {
     if (rowsHidden) return;
@@ -261,6 +264,9 @@ export function EditablePlanTable({
           </small>
         </div>
         <div className="editor-heading-actions">
+          {unresolved.size > 0 && (
+            <Button variant="ghost" onClick={jumpNextIssue}>{s.t("issues.nextUnresolved")}</Button>
+          )}
           {editor.detailsEnabled === true && (
             <Button
               variant="ghost"

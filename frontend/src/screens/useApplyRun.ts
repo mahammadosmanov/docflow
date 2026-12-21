@@ -29,6 +29,8 @@ export function useApplyRun({
   screen,
   progress,
   updateScanPreview,
+  acquireApply,
+  releaseApply,
 }: {
   bridge: Bridge;
   operationId: string;
@@ -42,6 +44,8 @@ export function useApplyRun({
     receiveProgress: (event: ProgressEvent) => void;
   };
   updateScanPreview: () => Promise<void>;
+  acquireApply?: () => boolean;
+  releaseApply?: () => void;
 }) {
   const {
     setError,
@@ -60,6 +64,7 @@ export function useApplyRun({
       return;
     }
     if (!plan) return;
+    if (acquireApply && !acquireApply()) return;
     setError("");
     const applying = { phase: "apply", done: 0, total: 0 };
     progress.startProgress(applying);
@@ -101,6 +106,8 @@ export function useApplyRun({
       setPausing(false);
       setError(humanError(reason, s));
       setStage("preview");
+    } finally {
+      releaseApply?.();
     }
   };
 

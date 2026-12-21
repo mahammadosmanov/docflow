@@ -10,7 +10,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{
-        Mutex, MutexGuard,
+        Arc, Condvar, Mutex, MutexGuard,
         atomic::{AtomicU64, Ordering},
     },
 };
@@ -32,6 +32,65 @@ const OPERATION: &str = "ocr.page_cache";
 pub(crate) const ENTRY_DISPLAY_LIMIT: u32 = 10_000;
 const MAX_DUPLICATE_ENTRIES: usize = 256;
 const MAX_DUPLICATE_HASH_BYTES: u64 = 32 * 1024 * 1024;
+
+struct DuplicateFlight {
+    result: Mutex<Option<Option<OcrRead>>>,
+    ready: Condvar,
+}
+
+struct DuplicateLeader<'a> {
+    flights: &'a Mutex<HashMap<(Mode, String), Arc<DuplicateFlight>>>,
+    key: (Mode, String),
+    flight: Arc<DuplicateFlight>,
+    finished: bool,
+}
+
+impl DuplicateLeader<'_> {
+    fn finish(&mut self, result: Option<OcrRead>) {
+        self.flight.finish(result);
+        self.finished = true;
+        let mut flights = lock(self.flights);
+        if flights
+            .get(&self.key)
+            .is_some_and(|active| Arc::ptr_eq(active, &self.flight))
+        {
+            flights.remove(&self.key);
+        }
+    }
+}
+
+impl Drop for DuplicateLeader<'_> {
+    fn drop(&mut self) {
+        if !self.finished {
+            self.finish(None);
+        }
+    }
+}
+
+impl DuplicateFlight {
+    fn new() -> Self {
+        Self {
+            result: Mutex::new(None),
+            ready: Condvar::new(),
+        }
+    }
+
+    fn finish(&self, result: Option<OcrRead>) {
+        *lock(&self.result) = Some(result);
+        self.ready.notify_all();
+    }
+
+    fn wait(&self) -> Option<OcrRead> {
+        let mut result = lock(&self.result);
+        while result.is_none() {
+            result = self
+                .ready
+                .wait(result)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        result.as_ref().and_then(Clone::clone)
+    }
+}
 
 pub(crate) fn stored_entries(index: &ScanIndex, owner: &str) -> Option<u32> {
     index.entry_count(owner, OPERATION, ENTRY_DISPLAY_LIMIT + 1)
@@ -122,8 +181,9 @@ pub struct CachingOcr<'a, A: OcrAdapter> {
     root: PathBuf,
     engine_revision: Option<String>,
     guarded_root: Option<CapabilityRoot>,
-    runs: Mutex<HashMap<Mode, Option<ScanRun<'a>>>>,
+    runs: Mutex<HashMap<Mode, Option<Arc<ScanRun<'a>>>>>,
     duplicates: Mutex<HashMap<(Mode, String), OcrRead>>,
+    duplicate_flights: Mutex<HashMap<(Mode, String), Arc<DuplicateFlight>>>,
     reused: AtomicU64,
     analyzed: AtomicU64,
 }
@@ -146,6 +206,7 @@ impl<'a, A: OcrAdapter> CachingOcr<'a, A> {
             engine_revision: inner.cache_engine_revision(),
             runs: Mutex::new(HashMap::new()),
             duplicates: Mutex::new(HashMap::new()),
+            duplicate_flights: Mutex::new(HashMap::new()),
             reused: AtomicU64::new(0),
             analyzed: AtomicU64::new(0),
         }
@@ -248,20 +309,26 @@ impl<'a, A: OcrAdapter> CachingOcr<'a, A> {
 
     fn with_run<T>(&self, mode: Mode, action: impl FnOnce(&ScanRun<'a>) -> Option<T>) -> Option<T> {
         let engine = self.engine_revision.as_deref()?;
-        let mut runs = lock(&self.runs);
-        let run = runs.entry(mode).or_insert_with(|| {
-            self.index
-                .begin_run(
-                    &self.owner_id,
-                    OPERATION,
-                    &format!("{}-{engine}", profile(mode)),
-                    &self.root,
-                    false,
-                )
-                .ok()
-                .map(|(run, _)| run)
-        });
-        run.as_ref().and_then(action)
+        let run = {
+            let mut runs = lock(&self.runs);
+            Arc::clone(
+                runs.entry(mode)
+                    .or_insert_with(|| {
+                        self.index
+                            .begin_run(
+                                &self.owner_id,
+                                OPERATION,
+                                &format!("{}-{engine}", profile(mode)),
+                                &self.root,
+                                false,
+                            )
+                            .ok()
+                            .map(|(run, _)| Arc::new(run))
+                    })
+                    .as_ref()?,
+            )
+        };
+        action(&run)
     }
 
     fn cached_read(
@@ -290,13 +357,46 @@ impl<'a, A: OcrAdapter> CachingOcr<'a, A> {
             && self.duplicate_eligible(path, page_index))
         .then(|| self.stable_hash(path, &fingerprint))
         .flatten();
-        if let Some((hash, _)) = &duplicate_hash {
-            let duplicate_key = (mode, hash.clone());
-            if let Some(hit) = lock(&self.duplicates).get(&duplicate_key).cloned() {
+        let flight = if let Some((hash, _)) = &duplicate_hash {
+            let key = (mode, hash.clone());
+            let duplicates = lock(&self.duplicates);
+            if let Some(hit) = duplicates.get(&key).cloned() {
+                drop(duplicates);
                 self.reused.fetch_add(1, Ordering::Relaxed);
                 return Ok(hit);
             }
-        }
+            let mut flights = lock(&self.duplicate_flights);
+            if let Some(active) = flights.get(&key) {
+                let active = Arc::clone(active);
+                drop(flights);
+                drop(duplicates);
+                if let Some(hit) = active.wait()
+                    && self
+                        .stable_hash(path, &fingerprint)
+                        .is_some_and(|(current, _)| current == key.1)
+                {
+                    self.reused.fetch_add(1, Ordering::Relaxed);
+                    return Ok(hit);
+                }
+                let fresh = read()?;
+                self.analyzed.fetch_add(1, Ordering::Relaxed);
+                return Ok(fresh);
+            }
+            if flights.len() < MAX_DUPLICATE_ENTRIES {
+                let flight = Arc::new(DuplicateFlight::new());
+                flights.insert(key.clone(), Arc::clone(&flight));
+                Some(DuplicateLeader {
+                    flights: &self.duplicate_flights,
+                    key,
+                    flight,
+                    finished: false,
+                })
+            } else {
+                None
+            }
+        } else {
+            None
+        };
 
         let fresh = read()?;
         self.analyzed.fetch_add(1, Ordering::Relaxed);
@@ -322,6 +422,9 @@ impl<'a, A: OcrAdapter> CachingOcr<'a, A> {
                 }
                 duplicates.insert(duplicate_key, fresh.clone());
             }
+            if let Some(mut flight) = flight {
+                flight.finish(recorded.is_some().then(|| fresh.clone()));
+            }
             return Ok(fresh);
         }
 
@@ -338,7 +441,9 @@ impl<A: OcrAdapter> Drop for CachingOcr<'_, A> {
     fn drop(&mut self) {
         let stats = self.stats();
         for (_, run) in lock(&self.runs).drain() {
-            if let Some(run) = run {
+            if let Some(run) = run
+                && let Ok(run) = Arc::try_unwrap(run)
+            {
                 let _ = run.complete(&stats);
             }
         }

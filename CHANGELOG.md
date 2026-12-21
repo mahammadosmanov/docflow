@@ -5,6 +5,18 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.9.0 - 2026-12-21
+
+### Added
+
+- Keep operation drafts and previews in tabs. Apply only the active preview, one at a time.
+- Jump to issues across pages and move to the next unresolved row within the current filters.
+- Show Fast RFI Scan timing, OCR reuse, new reads, failures and the slowest measured parallel phase.
+
+### Changed
+
+- Share concurrent first-page OCR for identical eligible PDFs while retaining file-change checks.
+
 ## 2.8.1 - 2026-12-15
 
 ### Fixed

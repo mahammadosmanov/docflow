@@ -1,5 +1,18 @@
 # Feature catalog
 
+## Operation tabs and batch review
+
+Return to Home to open another operation. Switch tabs to resume a draft or
+preview during this session. Close a tab to discard its work. Switching tabs
+does not approve a plan or refresh its expiry. If the plan expires, preview
+again. Apply runs only for the active tab and blocks switching until it finishes.
+
+Jump opens the page containing the issue without resetting filters. Next
+unresolved row wraps within the current filter. Neither changes selection.
+Fast RFI Scan reports elapsed scan time, available OCR cache counts and failures.
+Parallel previews compare preparation, OCR and planning time; this does not
+measure Apply, network synchronization or total application startup.
+
 ## Registered operations
 
 | Operation | Operator outcome |

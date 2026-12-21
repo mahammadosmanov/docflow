@@ -102,6 +102,46 @@ export function ScanIndexSummary({ plan, s }: { plan: Plan; s: Strings }) {
   );
 }
 
+export function BatchPerformanceSummary({ plan, s }: { plan: Plan; s: Strings }) {
+  if (plan.opId !== "rfi.process_scans_fast_covers") return null;
+  const raw = plan.meta?.batchReport;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const data = raw as Record<string, unknown>;
+  const entries: [string, string | number][] = [];
+  if (typeof data.elapsedMs === "number" && Number.isFinite(data.elapsedMs)) {
+    const seconds = Math.max(0, data.elapsedMs) / 1000;
+    entries.push(["batchReport.elapsed", `${seconds.toFixed(1)} s`]);
+  }
+  const cache = plan.meta?.ocrCache;
+  if (cache && typeof cache === "object" && !Array.isArray(cache)) {
+    for (const [key, label] of [["reused", "batchReport.cacheReuse"], ["analyzed", "batchReport.freshWork"]] as const) {
+      const value = (cache as Record<string, unknown>)[key];
+      if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) entries.push([label, value]);
+    }
+  }
+  const phase = data.slowestPhase;
+  if (phase === "scan_ocr" || phase === "scan_planning" || phase === "scan_discovery") {
+    entries.push(["batchReport.slowestPhase", s.t(phase === "scan_discovery" ? "batchReport.prepare" : `progress.phase.${phase}`)]);
+  }
+  const scanIndex = plan.meta?.scanIndex;
+  if ((!scanIndex || typeof scanIndex !== "object" || Array.isArray(scanIndex)) &&
+      typeof data.failed === "number" && Number.isFinite(data.failed)) {
+    entries.push(["batchReport.failed", Math.max(0, Math.trunc(data.failed))]);
+  }
+  if (entries.length === 0) return null;
+  return (
+    <section className="plan-impact scan-index-summary" aria-labelledby="batch-report-title">
+      <div className="plan-impact-heading">
+        <Database aria-hidden="true" />
+        <div><strong id="batch-report-title">{s.t("batchReport.title")}</strong></div>
+      </div>
+      <dl className="plan-impact-counts">
+        {entries.map(([key, value]) => <div key={key}><dt>{s.t(key)}</dt><dd>{value}</dd></div>)}
+      </dl>
+    </section>
+  );
+}
+
 export function PlanExactEffects({ plan, s }: { plan: Plan; s: Strings }) {
   const effects = plan.steps.filter((step) => step.kind !== "mkdir");
   if (effects.length === 0) return null;

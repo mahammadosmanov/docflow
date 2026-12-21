@@ -1,5 +1,12 @@
 {
   "@@locale": "az",
+  "batchReport.title": "Toplu emalın performansı",
+  "batchReport.elapsed": "Skan müddəti",
+  "batchReport.cacheReuse": "Təkrar istifadə olunan OCR nəticələri",
+  "batchReport.freshWork": "Yeni OCR nəticələri",
+  "batchReport.failed": "Xətalar",
+  "batchReport.slowestPhase": "Ölçülmüş ən yavaş mərhələ",
+  "batchReport.prepare": "PDF faylları hazırlanır",
   "app.title": "DocFlow",
   "action.preview": "Öncədən bax",
   "action.apply": "Tətbiq et",
@@ -1335,6 +1342,7 @@
   "review.table.scope": "Filtrlər yalnız görünüşü dəyişir. Təsdiq gizli dəyişikliklər də daxil olmaqla bütün planı əhatə edir.",
   "review.table.shortcuts": "Cədvəldə: J / K · növbəti / əvvəlki sətir · Alt+↓ · növbəti görünən problem · Ctrl/⌘+F · axtarış",
   "review.compare.nextUnresolved": "Arxiv seçilməyən növbəti sətir",
+  "issues.nextUnresolved": "Növbəti həll olunmamış sətir",
   "review.compare.zoomIn": "Böyüt",
   "review.compare.zoomOut": "Kiçilt",
   "review.home.journals": "Yarımçıq əməliyyatlar: {count} · Nəticəsi məlum olmayanlar: {unknown}",
@@ -1552,5 +1560,8 @@
   "pdfInspector.rangeValid": "Etibarlı aralıq: {count} səhifə",
   "pdfInspector.rangeInvalid": "Səhifə aralığı yanlışdır.",
   "pdfInspector.truncated": "Yalnız ilk {count} səhifənin döndürməsi göstərilir.",
-  "pdfInspector.rotation": "Səhifə {number}: {rotation}° döndürmə"
+  "pdfInspector.rotation": "Səhifə {number}: {rotation}° döndürmə",
+  "workspace.openOperations": "Açıq əməliyyatlar",
+  "workspace.closeConfirm": "Bu əməliyyatı bağlayıb önizləməni və ya qaralamanı silmək istəyirsiniz?",
+  "workspace.close": "{name} əməliyyatını bağla"
 }

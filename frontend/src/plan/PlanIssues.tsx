@@ -81,21 +81,10 @@ function collectIssues({ plan, editor, rows, s }: Props): Issue[] {
   return issues;
 }
 
-// The table paginates independently. Only focus a mounted control that
-// encodes the source index. Never click a checkbox or reset table filters.
-function focusRow(button: HTMLButtonElement, index: number, s: Strings) {
-  const table = button.closest(".plan-flow-scroll")?.querySelector(".editor-table tbody");
-  if (!table) return false;
-  const label = s.t("editor.selectRow", { row: index + 1 });
-  const target = Array.from(table.querySelectorAll<HTMLInputElement>("input[name], .selection-column input"))
-    .find((input) => input.name.endsWith(`-${index}`) || input.getAttribute("aria-label") === label);
-  target?.focus();
-  return target !== undefined && document.activeElement === target;
-}
-
-export function PlanIssues({ plan, editor, rows, s, canFocus, onCompare }: Props & {
+export function PlanIssues({ plan, editor, rows, s, canFocus, onCompare, onJumpRow }: Props & {
   canFocus: boolean;
   onCompare: (code: string) => void;
+  onJumpRow: (index: number) => boolean;
 }) {
   const [unavailable, setUnavailable] = useState<Issue | null>(null);
   const [filter, setFilter] = useState("all");
@@ -161,9 +150,9 @@ export function PlanIssues({ plan, editor, rows, s, canFocus, onCompare }: Props
               </button>
             )}
             {canFocus && issue.index !== undefined && (editor?.selectionEnabled === true || editor?.kind === "rfiScan") && (
-              <button type="button" onClick={(event) => {
+              <button type="button" onClick={() => {
                 if (issue.index !== undefined) {
-                  setUnavailable(focusRow(event.currentTarget, issue.index, s) ? null : issue);
+                  setUnavailable(onJumpRow(issue.index) ? null : issue);
                 }
               }}>{s.t("issues.jump", { row: issue.index + 1 })}</button>
             )}

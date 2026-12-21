@@ -1,5 +1,12 @@
 {
   "@@locale": "ru",
+  "batchReport.title": "Производительность пакетной обработки",
+  "batchReport.elapsed": "Время сканирования",
+  "batchReport.cacheReuse": "Повторно использованные результаты OCR",
+  "batchReport.freshWork": "Новые результаты OCR",
+  "batchReport.failed": "Ошибки",
+  "batchReport.slowestPhase": "Самый долгий из измеренных этапов",
+  "batchReport.prepare": "Подготовка PDF",
   "app.title": "DocFlow",
   "action.preview": "Предпросмотр",
   "action.apply": "Применить",
@@ -1335,6 +1342,7 @@
   "review.table.scope": "Фильтры меняют только вид таблицы. Подтверждение охватывает весь план, включая скрытые изменения.",
   "review.table.shortcuts": "В таблице: J / K · следующая / предыдущая строка · Alt+↓ · следующая видимая проблема · Ctrl/⌘+F · поиск",
   "review.compare.nextUnresolved": "Следующая строка без выбранного архива",
+  "issues.nextUnresolved": "Следующая нерешённая строка",
   "review.compare.zoomIn": "Увеличить масштаб",
   "review.compare.zoomOut": "Уменьшить масштаб",
   "review.home.journals": "Прерванные операции: {count} · Неизвестный результат: {unknown}",
@@ -1552,5 +1560,8 @@
   "pdfInspector.rangeValid": "Допустимый диапазон: {count} стр.",
   "pdfInspector.rangeInvalid": "Недопустимый диапазон страниц.",
   "pdfInspector.truncated": "Показан поворот первых {count} страниц.",
-  "pdfInspector.rotation": "Страница {number}: поворот {rotation}°"
+  "pdfInspector.rotation": "Страница {number}: поворот {rotation}°",
+  "workspace.openOperations": "Открытые операции",
+  "workspace.closeConfirm": "Закрыть эту операцию и удалить предварительный просмотр или черновик?",
+  "workspace.close": "Закрыть операцию {name}"
 }

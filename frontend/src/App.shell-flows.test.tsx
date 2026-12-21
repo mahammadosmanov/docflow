@@ -11,10 +11,144 @@ import { makeStrings } from "./i18n";
 import { MockBridge, resetBridgeForTests } from "./lib/bridge";
 import type { Plan } from "./types";
 import { interceptMockBridge, signIn, registerAppTestCleanup } from "./test/appTestSupport";
+import { demoAdmin } from "./lib/mockFixtures";
 
 registerAppTestCleanup();
 
 describe("DocFlow shell: sign-in, navigation, recovery and forms", () => {
+  it("ignores a review folder result after its operation tab loses focus", async () => {
+    let finishSelection: ((value: Array<{ selectionId: string; displayPath: string }>) => void) | undefined;
+    interceptMockBridge((method, params) => method === "paths/select" && params.opId === "rfi.normalize_pdf_orientation"
+      ? { handled: true, value: new Promise((resolve) => { finishSelection = resolve; }) }
+      : { handled: false });
+    render(<App />);
+    await signIn();
+    fireEvent.click(screen.getByText("RFI PDF sayfalarını döndür", { selector: "strong" }));
+    await screen.findByRole("heading", { name: "Yapılandır" });
+    fireEvent.click(screen.getByRole("button", { name: "Gözat: RFI sistemi kökü" }));
+    await waitFor(() => expect(finishSelection).toBeTypeOf("function"));
+    fireEvent.click(screen.getByRole("button", { name: "Çalışma alanı" }));
+    fireEvent.click(screen.getByText("Hızlı RFI Taraması", { selector: "strong" }));
+    await screen.findByRole("heading", { name: "Yapılandır" });
+    finishSelection?.([{ selectionId: "late-review", displayPath: "/Users/demo/Documents/late" }]);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Yapılandır" })).toBeVisible());
+    expect(screen.queryByRole("heading", { name: "Gözden geçir" })).not.toBeInTheDocument();
+  });
+
+  it("keeps workspace tab focus across consecutive arrow keys on a preview stage", async () => {
+    render(<App />);
+    await signIn();
+    fireEvent.click(screen.getByText("RFI PDF sayfalarını döndür", { selector: "strong" }));
+    await screen.findByRole("heading", { name: "Yapılandır" });
+    fireEvent.click(screen.getByRole("button", { name: "Çalışma alanı" }));
+    fireEvent.click(screen.getByText("Birden fazla dosya yazdır", { selector: "strong" }));
+    await screen.findByRole("heading", { name: "Yapılandır" });
+    fireEvent.click(await screen.findByRole("button", { name: "Dosya ekle" }));
+    await screen.findByText("first.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Önizle" }));
+    await screen.findByRole("button", { name: "Uygula" });
+    fireEvent.click(screen.getByRole("button", { name: "Çalışma alanı" }));
+    const tabs = within(screen.getByRole("navigation", { name: "Açık işlemler" })).getAllByRole("tab");
+    const current = tabs.find((tab) => tab.getAttribute("aria-selected") === "true")!;
+    current.focus();
+    fireEvent.keyDown(current, { key: "ArrowRight" });
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("role", "tab"));
+    const next = document.activeElement as HTMLElement;
+    fireEvent.keyDown(next, { key: "ArrowLeft" });
+    expect(document.activeElement).toHaveAttribute("role", "tab");
+    expect(document.activeElement).not.toBe(next);
+  });
+
+  it("keeps multiple operation workspaces open and restores each preview", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const originalCall = MockBridge.prototype.call;
+    const calls = interceptMockBridge((method, params) => method === "paths/select" && params.opId === "rfi.normalize_pdf_orientation"
+      ? { handled: true, value: [{ selectionId: `orientation-${params.paramName}`, displayPath: `/Users/demo/Documents/${params.paramName}` }] }
+      : { handled: false });
+    render(<App />);
+    await signIn();
+    fireEvent.click(screen.getByRole("button", { name: /Birden fazla dosya yazdır/ }));
+    await screen.findByRole("heading", { name: "Yapılandır" });
+    fireEvent.click(await screen.findByRole("button", { name: "Dosya ekle" }));
+    await screen.findByText("first.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Önizle" }));
+    await screen.findByRole("columnheader", { name: "Sayfa aralığı" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Ayarlar" }));
+    await screen.findByRole("heading", { name: "Ayarlar" });
+    fireEvent.click(screen.getByRole("button", { name: "Geri" }));
+    const workspace = screen.getByRole("navigation", { name: "Açık işlemler" });
+    fireEvent.click(within(workspace).getByRole("tab", { name: /Birden fazla dosya yazdır/ }));
+    expect(screen.getByRole("columnheader", { name: "Sayfa aralığı" })).toBeVisible();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(calls.mock.calls.filter(([method]) => method === "settings/params")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Çalışma alanı" }));
+    fireEvent.click(screen.getByText("RFI PDF sayfalarını döndür", { selector: "strong" }));
+    await screen.findByRole("heading", { name: "Yapılandır" });
+    fireEvent.click(screen.getByRole("button", { name: "Gözat: RFI sistemi kökü" }));
+    await screen.findByDisplayValue("/Users/demo/Documents/rfi_system_root");
+    fireEvent.click(screen.getByRole("button", { name: "Gözat: Yön düzeltme inceleme klasörü" }));
+    await screen.findByDisplayValue("/Users/demo/Documents/review_root");
+    fireEvent.click(screen.getByRole("button", { name: "Önizle" }));
+    await screen.findByRole("button", { name: "Uygula" });
+
+    expect(within(workspace).getAllByRole("tab")).toHaveLength(2);
+    const printTab = within(workspace).getByRole("tab", { name: /Birden fazla dosya yazdır/ });
+    fireEvent.keyDown(printTab, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(within(workspace).getAllByRole("tab")[1]);
+    expect(within(workspace).getAllByRole("tab")[1]).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(workspace).getByRole("tab", { name: /Birden fazla dosya yazdır/ }));
+    expect(screen.getByRole("columnheader", { name: "Sayfa aralığı" })).toBeVisible();
+    const applyCalls = vi.spyOn(MockBridge.prototype, "call");
+    const applyGate: { finish?: (result: { applied: number; failed: number; journalId: string; errors: never[]; cloudSynced: boolean }) => void } = {};
+    applyCalls.mockImplementation(function (this: MockBridge, method, ...args) {
+      if (method === "engine/apply") {
+        return new Promise((resolve) => { applyGate.finish = resolve; }) as never;
+      }
+      return Reflect.apply(originalCall, this, [method, ...args]);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Uygula" }));
+    await waitFor(() => expect(applyGate.finish).toBeTypeOf("function"));
+    fireEvent.click(screen.getByRole("button", { name: "Çalışma alanı" }));
+    expect(within(workspace).getByRole("tab", { name: /Birden fazla dosya yazdır/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(workspace).getByRole("tab", { name: /RFI PDF sayfalarını döndür/ }));
+    expect(within(workspace).getByRole("tab", { name: /Birden fazla dosya yazdır/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(workspace).getByRole("button", { name: /Birden fazla dosya yazdır işlemini kapat/ }));
+    expect(within(workspace).getAllByRole("tab")).toHaveLength(2);
+    applyGate.finish?.({ applied: 1, failed: 0, journalId: "demo-journal", errors: [], cloudSynced: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Bitti" }));
+    fireEvent.click(within(workspace).getByRole("tab", { name: /RFI PDF sayfalarını döndür/ }));
+    expect(within(workspace).getByRole("tab", { name: /RFI PDF sayfalarını döndür/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(workspace).getByRole("tab", { name: /Birden fazla dosya yazdır/ }));
+    expect(await screen.findByRole("heading", { name: "Yapılandır" })).toBeVisible();
+    expect(applyCalls.mock.calls.filter(([method]) => method === "engine/apply")).toHaveLength(1);
+    expect(within(workspace).getAllByRole("tab")).toHaveLength(2);
+    fireEvent.click(within(workspace).getByRole("tab", { name: /RFI PDF sayfalarını döndür/ }));
+    expect(screen.getByRole("button", { name: "Uygula" })).toBeVisible();
+    confirm.mockReturnValueOnce(false);
+    fireEvent.click(within(workspace).getByRole("button", { name: /RFI PDF sayfalarını döndür işlemini kapat/ }));
+    expect(within(workspace).getAllByRole("tab")).toHaveLength(2);
+    confirm.mockReturnValueOnce(true);
+    fireEvent.click(within(workspace).getByRole("button", { name: /RFI PDF sayfalarını döndür işlemini kapat/ }));
+    expect(within(workspace).getAllByRole("tab")).toHaveLength(1);
+  });
+
+  it("clears open operation tabs when access is revoked for the same user", async () => {
+    interceptMockBridge((method) => method === "auth/signOut"
+      ? { handled: true, value: { signedIn: false, allowed: false, isAdmin: false, session: null, user: demoAdmin } }
+      : { handled: false });
+    render(<App />);
+    await signIn();
+    fireEvent.click(screen.getByRole("button", { name: /Birden fazla dosya yazdır/ }));
+    await screen.findByRole("heading", { name: "Yapılandır" });
+    fireEvent.click(screen.getByRole("button", { name: "Çalışma alanı" }));
+    fireEvent.click(screen.getByRole("button", { name: "Çıkış yap" }));
+    await screen.findByRole("heading", { name: "DocFlow" });
+    await signIn();
+    expect(screen.queryByRole("tablist", { name: "Açık işlemler" })).not.toBeInTheDocument();
+  });
+
   it("opens the read-only RFI dashboard without requesting Apply or a folder", async () => {
     const call = interceptMockBridge(() => ({ handled: false }));
     render(<App />);

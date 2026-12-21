@@ -29,6 +29,7 @@ export function useSavedParams({
   setValues: Dispatch<SetStateAction<Record<string, unknown>>>;
 }) {
   const valuesRevision = useRef(0);
+  const restoredFor = useRef<{ operation: OperationDef; initialValues?: Record<string, unknown> } | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const lastSaved = useRef("");
   const [saveError, setSaveError] = useState("");
@@ -39,6 +40,9 @@ export function useSavedParams({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: defaults and setValues are deliberately omitted; a new object identity must not re-restore saved values
   useEffect(() => {
+    // Activity reconnects effects when a tab becomes visible. Never rehydrate a live draft.
+    if (restoredFor.current?.operation === operation && restoredFor.current.initialValues === initialValues) return;
+    restoredFor.current = { operation, initialValues };
     setHydrated(false);
     setPreviousValues(null);
     const hydrationRevision = ++valuesRevision.current;

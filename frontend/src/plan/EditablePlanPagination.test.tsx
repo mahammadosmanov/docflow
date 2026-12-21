@@ -68,6 +68,23 @@ it.each([true, false])("navigates across pages and wraps only matching issues (s
   expect(onChange).not.toHaveBeenCalled();
 });
 
+it("shows Next unresolved and wraps over unresolved rows without editing", () => {
+  const rows = records(5).map((row, i) => ({ ...row,
+    disposition: i === 0 || i === 2 ? "manual_review" : "ready",
+  }));
+  const onChange = vi.fn();
+  render(<EditablePlanTable editor={{ ...editor, selectionEnabled: false }} {...{ rows, s, onChange }} />);
+  const nextUnresolved = () => screen.getByRole("button", { name: s.t("issues.nextUnresolved") });
+  const row = (number: number) => screen.getByText(`Record ${number}.`).closest("tr")!;
+  fireEvent.click(nextUnresolved());
+  expect(row(1)).toHaveFocus();
+  fireEvent.click(nextUnresolved());
+  expect(row(3)).toHaveFocus();
+  fireEvent.click(nextUnresolved());
+  expect(row(1)).toHaveFocus();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 const selectRow = (row: number) => screen.getByLabelText(s.t("editor.selectRow", { row }));
 const next = () => screen.getByText(s.t("review.page.next"));
 

@@ -2494,6 +2494,15 @@ fn process_scan_preview_uses_bounded_parallel_analysis_when_supported() {
     .unwrap();
 
     assert_eq!(plan.meta["parallelAnalysis"], true);
+    assert!(plan.meta["batchReport"]["elapsedMs"].as_u64().is_some());
+    assert!(matches!(
+        plan.meta["batchReport"]["slowestPhase"].as_str(),
+        Some("scan_discovery" | "scan_ocr" | "scan_planning")
+    ));
+    for phase in ["scanDiscoveryMs", "scanOcrMs", "scanPlanningMs"] {
+        assert!(plan.meta["batchReport"][phase].as_u64().is_some());
+    }
+    assert!(plan.meta["batchReport"].get("freshWork").is_none());
     assert!(
         plan.meta["workerCount"]
             .as_u64()
@@ -2608,6 +2617,7 @@ fn keep_original_copies_ocr_document_errors_into_review() {
     .unwrap();
 
     assert_eq!(plan.warnings[0].key, "warn.unreadable");
+    assert_eq!(plan.meta["batchReport"]["failed"], 1);
     assert_eq!(plan.steps.len(), 1);
     assert_eq!(plan.steps[0].kind, docflow_lib::contracts::StepKind::Copy);
 }
@@ -2862,6 +2872,7 @@ fn a_broken_ocr_install_fails_closed_and_preview_cancellation_is_inert() {
     let broken = preview_fast_covers(&params, &BrokenOcr, |_| {}, || false).unwrap();
     assert!(broken.steps.is_empty());
     assert_eq!(broken.warnings[0].key, "warn.ocr_broken");
+    assert_eq!(broken.meta["batchReport"]["failed"], 3);
     assert!(broken.warnings[0].subject.contains("eng.traineddata"));
     assert!(broken.warnings[0].subject.contains("fixture-broken"));
 

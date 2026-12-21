@@ -84,6 +84,20 @@ it("focuses by original row index, never by filtered position or a repeated code
   expect(onChange).not.toHaveBeenCalled();
   expect(props.onApply).not.toHaveBeenCalled();
 });
+it("jumps to an off-page duplicate by original row index without changing selection", () => {
+  const editor = { kind: "rfiScan", selectionEnabled: true, columns: [{ key: "code", labelKey: "rfi.signed.column.code" }] };
+  const rows = Array.from({ length: 120 }, (_, i) => ({ code: `AZE-SUN-INT-QMS-RFI-CIV-${String(i === 109 ? 1 : i + 1).padStart(4, "0")}` }));
+  const onChange = vi.fn();
+  render(<PlanView {...props} plan={{ ...scan, meta: { editor } }} editorRows={rows} onEditorRowsChange={onChange} />);
+  const selected = screen.getByRole("checkbox", { name: s.t("editor.selectRow", { row: 1 }) });
+  fireEvent.click(selected);
+  fireEvent.click(screen.getByRole("button", { name: s.t("filter.all") }));
+  fireEvent.click(center().getByRole("button", { name: s.t("issues.jump", { row: 110 }) }));
+  expect(document.activeElement).toHaveAttribute("name", "code-109");
+  expect(selected).toBeChecked();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(props.onApply).not.toHaveBeenCalled();
+});
 it("preserves signed comparison only for one exact, unambiguous warning code", () => {
   const second = "AZE-SUN-INT-QMS-RFI-MEC-0002";
   const editor = { kind: "recordTable", columns: [] };

@@ -87,6 +87,9 @@ export function OperationScreen({
   s,
   onBack,
   onReview,
+  acquireApply,
+  releaseApply,
+  onPendingChange,
 }: {
   bridge: Bridge;
   operation: OperationDef;
@@ -95,6 +98,9 @@ export function OperationScreen({
   s: Strings;
   onBack: () => void;
   onReview: (destination: PathSelection) => void;
+  acquireApply?: () => boolean;
+  releaseApply?: () => void;
+  onPendingChange?: (pending: boolean, busy: boolean) => void;
 }) {
   const defaults = Object.fromEntries(
     operation.schema.map((item) => [item.name, item.default]),
@@ -103,6 +109,7 @@ export function OperationScreen({
     ...defaults,
     ...(initialValues ?? {}),
   });
+  const [draftEdited, setDraftEdited] = useState(false);
   const [stage, setStage] = useState<
     "form" | "previewing" | "preview" | "applying" | "result"
   >(initialPlan ? "preview" : "form");
@@ -132,6 +139,7 @@ export function OperationScreen({
   const { invalidateRfiFinder, setExcludedRfiInputs } = rfiFinder;
   const [scanPreviewUpdated, setScanPreviewUpdated] = useState(false);
   const mergeValues = (patch: Record<string, unknown>) => {
+    setDraftEdited(true);
     valuesRevision.current += 1;
     setValues((current) => ({ ...current, ...patch }));
   };
@@ -171,8 +179,11 @@ export function OperationScreen({
     progress: { startProgress, receiveProgress },
   });
   const stageFocusRef = useRef<HTMLDivElement>(null);
+  const previousStage = useRef(stage);
   useEffect(() => {
-    if (stage === "preview" || stage === "result") {
+    const enteredStage = previousStage.current !== stage;
+    previousStage.current = stage;
+    if (enteredStage && (stage === "preview" || stage === "result")) {
       stageFocusRef.current?.focus();
     }
   }, [stage]);
@@ -226,6 +237,8 @@ export function OperationScreen({
     },
     progress: { startProgress, receiveProgress },
     updateScanPreview,
+    acquireApply,
+    releaseApply,
   });
   const { copyingSheet, copyTable } = useCopyTable({ bridge, plan, s, setError });
   const { undo } = useResultActions({
@@ -245,6 +258,13 @@ export function OperationScreen({
     setStage,
     onBack,
   });
+
+  useEffect(() => {
+    onPendingChange?.(
+      stage === "preview" || editorDirty || (draftEdited && stage !== "result"),
+      stage === "previewing" || stage === "applying" || isUpdatingScanPreview,
+    );
+  }, [stage, editorDirty, draftEdited, isUpdatingScanPreview, onPendingChange]);
 
   const currentStep =
     stage === "form"
@@ -266,7 +286,7 @@ export function OperationScreen({
           labels={[s.t("step.form"), s.t("step.preview"), s.t("step.apply")]}
         />
       </Header>
-      <main
+      <div
         className={`work-pane ${
           stage === "preview" && plan?.meta?.editor ? "editor-pane" : ""
         }`}
@@ -429,7 +449,16 @@ export function OperationScreen({
             focusRef={stageFocusRef}
             s={s}
             error={error}
-            onDone={onBack}
+            onDone={() => {
+              setPlan(null);
+              setResult(null);
+              setEditorRows([]);
+              setEditorDirty(false);
+              setDraftEdited(false);
+              setError("");
+              setStage("form");
+              onBack();
+            }}
             onUndo={() => void undo()}
             onResumePrint={
               operation.id === "files.batch_print" &&
@@ -448,7 +477,7 @@ export function OperationScreen({
             onOpenDestination={destinationRevealAction(bridge, values)}
           />
         )}
-      </main>
+      </div>
     </div>
   );
 }
