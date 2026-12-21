@@ -34,6 +34,7 @@ import {
   type Plan,
 } from "../types";
 import {
+  humanError,
   isPathSelection,
   parseRfiInputs,
 } from "../helpers";
@@ -118,6 +119,11 @@ export function OperationScreen({
   const { progress, progressTrail, receiveProgress, startProgress } =
     useProgressTrail();
   const [error, setError] = useState("");
+  const [needsFreshPreview, setNeedsFreshPreview] = useState(false);
+  const [exceptionBusy, setExceptionBusy] = useState(false);
+  const [exceptionMessage, setExceptionMessage] = useState("");
+  const [addedExceptionCodes, setAddedExceptionCodes] = useState<Set<string>>(() => new Set());
+  const exceptionRequestPending = useRef(false);
   const [invalidField, setInvalidField] = useState<string | null>(null);
   const schemaFormRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -161,6 +167,14 @@ export function OperationScreen({
 
 
   const installPlan = (next: Plan) => {
+    if (operation.id === "rfi.follow_up_sync") {
+      const offline = next.warnings.some(({ key }) => key === "warn.rfi.followUp.exceptionCloudUnavailable");
+      if (!offline) {
+        setNeedsFreshPreview(false);
+        setAddedExceptionCodes(new Set());
+        setExceptionMessage("");
+      }
+    }
     setPlan(next);
     setEditorRows(editorRowsOf(next).map((row) => ({ ...row })));
     setEditorDirty(false);
@@ -218,7 +232,7 @@ export function OperationScreen({
       setScanPreviewUpdated(true);
     },
   });
-  const { apply } = useApplyRun({
+  const { apply: applyPlan } = useApplyRun({
     bridge,
     operationId: operation.id,
     plan,
@@ -240,6 +254,35 @@ export function OperationScreen({
     acquireApply,
     releaseApply,
   });
+  const apply = () => {
+    if (!needsFreshPreview && !exceptionRequestPending.current) return applyPlan();
+  };
+  const addFollowUpException = async (code: string) => {
+    if (exceptionRequestPending.current || addedExceptionCodes.has(code)) return;
+    if (!window.confirm(s.t("prefs.followUpExceptions.confirmRowAdd", { code }))) return;
+    if (acquireApply && !acquireApply()) return;
+    exceptionRequestPending.current = true;
+    setExceptionBusy(true);
+    // A failed read-back does not prove the shared write failed. Never apply that old plan.
+    setNeedsFreshPreview(true);
+    setError("");
+    setExceptionMessage("");
+    try {
+      const result = await bridge.call("settings/changeFollowUpException", { change: "addShared", code });
+      if (!result.ok) {
+        setError(s.t("error.rfi.followUp.exceptionSaveUnconfirmed"));
+        return;
+      }
+      setAddedExceptionCodes((current) => new Set(current).add(code));
+      setExceptionMessage(s.t("prefs.followUpExceptions.rowSaved", { code }));
+    } catch (reason) {
+      setError(humanError(reason, s));
+    } finally {
+      exceptionRequestPending.current = false;
+      setExceptionBusy(false);
+      releaseApply?.();
+    }
+  };
   const { copyingSheet, copyTable } = useCopyTable({ bridge, plan, s, setError });
   const { undo } = useResultActions({
     bridge,
@@ -250,7 +293,7 @@ export function OperationScreen({
   });
 
   useOperationShortcuts({
-    stage,
+    stage: exceptionBusy ? "applying" : stage,
     cancelling,
     preview,
     apply,
@@ -262,9 +305,9 @@ export function OperationScreen({
   useEffect(() => {
     onPendingChange?.(
       stage === "preview" || editorDirty || (draftEdited && stage !== "result"),
-      stage === "previewing" || stage === "applying" || isUpdatingScanPreview,
+      stage === "previewing" || stage === "applying" || isUpdatingScanPreview || exceptionBusy,
     );
-  }, [stage, editorDirty, draftEdited, isUpdatingScanPreview, onPendingChange]);
+  }, [stage, editorDirty, draftEdited, isUpdatingScanPreview, exceptionBusy, onPendingChange]);
 
   const currentStep =
     stage === "form"
@@ -278,7 +321,7 @@ export function OperationScreen({
       <Header
         title={s.t(operation.titleKey)}
         titleAs="h1"
-        onBack={onBack}
+        onBack={exceptionBusy ? undefined : onBack}
         backLabel={s.t("action.back")}
       >
         <StepIndicator
@@ -410,6 +453,11 @@ export function OperationScreen({
             error={error}
             onCancel={() => setStage("form")}
             onApply={() => void apply()}
+            onAddFollowUpException={addFollowUpException}
+            addedFollowUpExceptionCodes={addedExceptionCodes}
+            applyBlocked={needsFreshPreview}
+            exceptionBusy={exceptionBusy}
+            exceptionMessage={exceptionMessage}
             editorRows={editorRows}
             onEditorRowsChange={(rows) => {
               setEditorRows(rows);

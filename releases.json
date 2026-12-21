@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.9.0",
+  "currentVersion": "2.10.0",
   "releases": [
+    {
+      "version": "2.10.0",
+      "tag": "v2.10.0",
+      "date": "2026-12-21",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Add a confirmed shared exception directly from Follow Up Sync manual review"
+    },
     {
       "version": "2.9.0",
       "tag": "v2.9.0",
       "date": "2026-12-21",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Keep previews in operation tabs, navigate review issues and report scan performance with shared duplicate OCR"
     },
     {

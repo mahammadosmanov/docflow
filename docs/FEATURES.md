@@ -13,6 +13,16 @@ Fast RFI Scan reports elapsed scan time, available OCR cache counts and failures
 Parallel previews compare preparation, OCR and planning time; this does not
 measure Apply, network synchronization or total application startup.
 
+## Follow Up Sync manual review
+
+For a single recognized RFI in Manual Review, choose **Add to shared exceptions**
+under its code and confirm the code. This protects that RFI for all approved
+users, not just this run. You can add other codes individually in the same
+review. The workbook does not change. Return to the form and preview again
+with the shared list available before applying. If a save cannot be confirmed,
+check the shared list first. Remove an exception in Follow Up Sync or Settings.
+For one run only, use the exceptions field on the form instead (ADR 0059).
+
 ## Registered operations
 
 | Operation | Operator outcome |

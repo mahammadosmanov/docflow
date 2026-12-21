@@ -61,6 +61,11 @@ export function PlanView({
   error,
   onCancel,
   onApply,
+  onAddFollowUpException,
+  addedFollowUpExceptionCodes,
+  applyBlocked = false,
+  exceptionBusy = false,
+  exceptionMessage = "",
   editorRows,
   onEditorRowsChange,
   editorDirty = false,
@@ -75,6 +80,11 @@ export function PlanView({
   error: string;
   onCancel: () => void;
   onApply: () => void;
+  onAddFollowUpException?: (code: string) => void;
+  addedFollowUpExceptionCodes?: ReadonlySet<string>;
+  applyBlocked?: boolean;
+  exceptionBusy?: boolean;
+  exceptionMessage?: string;
   editorRows?: Record<string, unknown>[];
   onEditorRowsChange?: (rows: Record<string, unknown>[]) => void;
   editorDirty?: boolean;
@@ -100,6 +110,7 @@ export function PlanView({
       (plan.opId === "files.batch_print" && editor?.kind === "recordTable")),
   );
   const canApply =
+    !applyBlocked && !exceptionBusy &&
     editorReady && (plan.steps.length > 0 || editorCanMaterializeStep);
   const isScanEditor = editor?.kind === "rfiScan";
   const shouldUpdatePreview = isScanEditor && editorDirty;
@@ -109,6 +120,11 @@ export function PlanView({
     <div className="flow-layout" ref={focusRef} tabIndex={-1}>
       <div className="flow-scroll plan-flow-scroll">
         <PlanImpactSummary plan={plan} s={s} />
+        {applyBlocked && !exceptionBusy && (
+          <div role="status">
+            <Notice kind="info">{exceptionMessage || s.t("prefs.followUpExceptions.previewRequired")}</Notice>
+          </div>
+        )}
         {scanPreviewUpdated && !editorDirty && (
           <div role="status" aria-live="polite">
             <Notice kind="info">
@@ -162,6 +178,9 @@ export function PlanView({
                 s={s}
                 onChange={onEditorRowsChange}
                 onRegisterJump={(jump) => { jumpToEditorRow.current = jump; }}
+                onAddFollowUpException={plan.opId === "rfi.follow_up_sync" ? onAddFollowUpException : undefined}
+                addedFollowUpExceptionCodes={addedFollowUpExceptionCodes}
+                exceptionBusy={exceptionBusy}
               />
             )}
             {plan.steps.length > 0 && <PlanExactEffects plan={plan} s={s} />}
@@ -198,10 +217,10 @@ export function PlanView({
         left={
           <Button
             variant="ghost"
-            disabled={isUpdatingPreview}
+            disabled={isUpdatingPreview || exceptionBusy}
             onClick={onCancel}
           >
-            {s.t("action.cancel")}
+            {s.t(applyBlocked && !exceptionBusy ? "prefs.followUpExceptions.returnToForm" : "action.cancel")}
           </Button>
         }
         right={

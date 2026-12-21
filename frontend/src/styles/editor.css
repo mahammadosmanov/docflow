@@ -252,6 +252,18 @@
     0 1px 0 color-mix(in srgb, var(--line) 70%, transparent),
     0 -1px 0 color-mix(in srgb, var(--line) 70%, transparent);
 }
+.review-exception-action {
+  display: block;
+  width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: inherit;
+  font-size: var(--text-xs);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .editor-table tr.selected-row td {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
   box-shadow:

@@ -48,18 +48,30 @@ import {
 
 export * from "./editorRules";
 
+function reviewCode(row: Record<string, unknown>) {
+  if (row.disposition !== "rfi.followUp.disposition.manualReview" || typeof row.rfiNo !== "string") return;
+  // Only a single, exact identifier. Follow Up reserves numbers >= 2000 for placeholders.
+  return /^(?:AZE-SUN-INT-QMS-RFI-)?((?:CIV|MEC|ELE|PRC)-[01][0-9]{3})$/.exec(row.rfiNo)?.[1];
+}
+
 export function EditablePlanTable({
   editor,
   rows,
   s,
   onChange,
   onRegisterJump,
+  onAddFollowUpException,
+  addedFollowUpExceptionCodes,
+  exceptionBusy,
 }: {
   editor: EditorMetadata;
   rows: Record<string, unknown>[];
   s: Strings;
   onChange: (rows: Record<string, unknown>[]) => void;
   onRegisterJump?: (jumpToRow: (index: number) => boolean) => void;
+  onAddFollowUpException?: (code: string) => void;
+  addedFollowUpExceptionCodes?: ReadonlySet<string>;
+  exceptionBusy?: boolean;
 }) {
   const columns = Array.isArray(editor.columns)
     ? (editor.columns as EditorColumn[])
@@ -379,6 +391,7 @@ export function EditablePlanTable({
               const sheet = String(row._sheet ?? "");
               const groupCount = groupCounts.get(row[groupField]) ?? 0;
               const id = rowId(row, rowIndex);
+              const exceptionCode = onAddFollowUpException && reviewCode(row);
               const canToggleEnabled =
                 editor.selectionEnabled !== true &&
                 typeof row.enabled === "boolean" &&
@@ -482,6 +495,18 @@ export function EditablePlanTable({
                           s={s}
                           onChange={(value) => update(rowIndex, column.key, value)}
                         />
+                        {column.key === "rfiNo" && exceptionCode && onAddFollowUpException && (
+                          addedFollowUpExceptionCodes?.has(exceptionCode) ? (
+                            <small>{s.t("prefs.followUpExceptions.saved")}</small>
+                          ) : (
+                            <button type="button" className="review-exception-action"
+                              disabled={exceptionBusy}
+                              aria-label={s.t("prefs.followUpExceptions.rowAddAria", { code: exceptionCode })}
+                              onClick={() => onAddFollowUpException(exceptionCode)}>
+                              {s.t("prefs.followUpExceptions.rowAdd")}
+                            </button>
+                          )
+                        )}
                       </td>
                     );
                   })}

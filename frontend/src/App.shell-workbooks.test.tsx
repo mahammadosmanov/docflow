@@ -334,6 +334,28 @@ describe("DocFlow shell: workbook candidates and manual review", () => {
     ).toBeVisible();
   });
 
+  it("offers an exact manual-review RFI as a shared exception beside its code", () => {
+    const onAdd = vi.fn();
+    const rows = [
+      { _rowId: "manual-1", rfiNo: "CIV-0042", disposition: "rfi.followUp.disposition.manualReview", enabled: false },
+      { _rowId: "prose", rfiNo: "CIV-0043 (see notes)", disposition: "rfi.followUp.disposition.manualReview" },
+    ];
+    const plan: Plan = {
+      planId: "plan-follow-up-add-exception",
+      opId: "rfi.follow_up_sync",
+      steps: [{ kind: "workbook_update", src: "log.xlsx", dst: "follow.xlsx", noteKey: "", meta: {} }],
+      warnings: [],
+      meta: { editor: { requiredFields: ["enabled"], columns: [{ key: "rfiNo", labelKey: "rfi.followUp.column.code", kind: "readonly" }], rows } },
+    };
+    render(<PlanView plan={plan} editorRows={rows} s={makeStrings("tr")} error="" onCancel={vi.fn()} onApply={vi.fn()} onEditorRowsChange={vi.fn()} onAddFollowUpException={onAdd} />);
+
+    const table = within(document.querySelector(".editor-table")!);
+    expect(table.getByRole("button", { name: "CIV-0042 kodunu ortak istisnalara ekle" })).toBeVisible();
+    expect(table.queryByRole("button", { name: /CIV-0043/ })).not.toBeInTheDocument();
+    fireEvent.click(table.getByRole("button", { name: "CIV-0042 kodunu ortak istisnalara ekle" }));
+    expect(onAdd).toHaveBeenCalledWith("CIV-0042");
+  });
+
   it("renders the bounded Outlook reply as inert plain-text and escaped-HTML preview", () => {
     const plan: Plan = {
       planId: "plan-outlook",

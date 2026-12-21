@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.10.0 - 2026-12-21
+
+### Added
+
+- Add an individual RFI to shared exceptions directly from Follow Up Sync manual review. Confirm each code and preview again before applying workbook changes.
+
 ## 2.9.0 - 2026-12-21
 
 ### Added
