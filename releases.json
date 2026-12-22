@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.10.0",
+  "currentVersion": "2.10.1",
   "releases": [
+    {
+      "version": "2.10.1",
+      "tag": "v2.10.1",
+      "date": "2026-12-22",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Distribute all ELE 1.6 RFIs consistently between A4 and A12/1"
+    },
     {
       "version": "2.10.0",
       "tag": "v2.10.0",
       "date": "2026-12-21",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Add a confirmed shared exception directly from Follow Up Sync manual review"
     },
     {

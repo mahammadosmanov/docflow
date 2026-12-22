@@ -255,9 +255,16 @@ pub(super) fn row_matches(
     record: &SourceRecord,
     target_workbook: &WorkbookData,
 ) -> bool {
-    // ADR 0053: ELE 1.6 syncs every Block, not only `PCS-` ones.
-    let ele_1_6 = sheet_name == "ELE" && intended_lifecycle_route(record) == Some(("ELE", "1.6"));
-    if sheet_name == "ELE" && !ele_1_6 {
+    if sheet_name == "ELE" {
+        if intended_lifecycle_route(record) == Some(("ELE", "1.6")) {
+            // ADR 0062: stable pseudo-random allocation across repeated previews.
+            use sha2::{Digest, Sha256};
+            let bit = Sha256::digest(record.short_rfi.as_bytes())[0] & 1;
+            let block = if bit == 0 { "A4" } else { "A12/1" };
+            return sheet
+                .cell(row, 1)
+                .is_some_and(|cell| cell.value.trim().eq_ignore_ascii_case(block));
+        }
         let tags = record
             .contexts
             .iter()

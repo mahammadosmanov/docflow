@@ -5,6 +5,10 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.10.1 - 2026-12-22
+
+- Distribute all ELE 1.6 RFIs between A4 and A12/1 consistently, regardless of source location.
+
 ## 2.10.0 - 2026-12-21
 
 ### Added

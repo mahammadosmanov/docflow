@@ -307,7 +307,9 @@ merged, or unsafe matched destinations remain manual. For ELE, only ITP
 `ELE-0005` / item `ELE-5.1.6` routes to the prepared `1.6` column (ADR 0053),
 ITP `ELE-0005` / item `ELE-5.2.6` routes to the prepared `2.5, 2.6` group, and ITP
 `ELE-0006` / item `ELE-6.2.5.3` routes to the prepared `2.1, 2.4, 2.5.1, 2.5.3`
-group. Match one exact `PCS-` Tag No to the target `Block` (for `1.6` any exact Block tag such as `A4` or `A12/1`); update status only
+group. For `1.6`, distribute every RFI pseudo-randomly between `A4` and `A12/1`
+by stable RFI identity, ignoring source location and tags (ADR 0062). For other
+ELE groups match one exact `PCS-` Tag No to the target `Block`. Update status only
 when that RFI already exists in its routed column, or fill a safe empty
 RFI/status pair in its matching prepared row. Never create an ELE row or
 section. Do not route other ELE ITP/item pairs. Unsupported ELE

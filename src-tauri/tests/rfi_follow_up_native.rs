@@ -1065,7 +1065,7 @@ fn full_sync_adds_supported_ele_rfis_including_1_6_to_matching_prepared_blank_sl
                 "0013",
                 "AZE-SUN-INT-QMS-ITP-ELE-0005",
                 "ELE-5.1.6",
-                "PCS-01",
+                "Laydown",
                 "Completed",
             ),
             full_schema_ele_record(
@@ -1161,6 +1161,7 @@ fn full_sync_adds_supported_ele_rfis_including_1_6_to_matching_prepared_blank_sl
                         blank("E6"),
                     ],
                 ),
+                row(7, [inline("A7", "A4"), blank("B7"), blank("C7")]),
             ],
             &[],
         ),
@@ -1174,13 +1175,14 @@ fn full_sync_adds_supported_ele_rfis_including_1_6_to_matching_prepared_blank_sl
         .map(|row| (row["rfiNo"].as_str().unwrap(), row))
         .collect::<std::collections::BTreeMap<_, _>>();
 
-    // 1.6 syncs non-PCS Blocks by exact tag; composite tags and other routes do not.
+    // The source tag never decides the distribution of ELE 1.6.
+    assert_eq!(by_rfi["ELE-0012"]["target"]["row"], 7);
+    assert_eq!(by_rfi["ELE-0012"]["proposedRfiNo"], "ELE-0012/0013");
+    assert_eq!(by_rfi["ELE-0020"]["proposedRfiNo"], "ELE-0020/0021");
     assert_eq!(by_rfi["ELE-0020"]["target"]["row"], 6);
     assert_eq!(by_rfi["ELE-0020"]["target"]["rfiColumn"], 2);
-    assert!(!by_rfi.contains_key("ELE-0021"));
     assert!(!by_rfi.contains_key("ELE-0099"));
     assert_eq!(by_rfi.len(), 6, "{review}");
-    assert_eq!(by_rfi["ELE-0012"]["proposedRfiNo"], "ELE-0012");
     assert_eq!(by_rfi["ELE-0012"]["proposedStatus"], "Completed");
     assert_eq!(by_rfi["ELE-0012"]["target"]["rfiColumn"], 2);
     assert_eq!(by_rfi["ELE-0012"]["target"]["statusColumn"], 3);
@@ -1193,8 +1195,7 @@ fn full_sync_adds_supported_ele_rfis_including_1_6_to_matching_prepared_blank_sl
     assert_eq!(by_rfi["ELE-0055"]["proposedRfiNo"], "ELE-0055");
     assert_eq!(by_rfi["ELE-0055"]["proposedStatus"], "In Progress");
     assert_eq!(by_rfi["ELE-0055"]["target"]["rfiColumn"], 6);
-    // No PCS-01 row (ELE-0013) and other 0005 items (ELE-0006) stay out of scope.
-    assert!(!by_rfi.contains_key("ELE-0013"));
+    // Unsupported 0005 items stay out of scope.
     assert!(!by_rfi.contains_key("ELE-0006"));
 }
 
