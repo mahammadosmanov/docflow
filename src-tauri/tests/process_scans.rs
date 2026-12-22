@@ -3160,3 +3160,67 @@ fn review_rejects_an_unbounded_decision_payload_before_planning() {
 
     assert_eq!(error.code, "validation");
 }
+
+#[test]
+fn a_repeated_rfi_in_one_scan_is_reported_as_a_duplicate_with_its_number() {
+    let fixture = tempfile::TempDir::new().unwrap();
+    let source = fixture.path().join("source");
+    let destination = fixture.path().join("destination");
+    std::fs::create_dir_all(&source).unwrap();
+    std::fs::create_dir_all(&destination).unwrap();
+    write_multi_page_pdf(&source.join("batch.pdf"), 5);
+    let ocr = FastCoverFixtureOcr(vec![
+        "[continuation]",
+        "AZE-SUN-INT-QMS-RFI-CIV-0064",
+        "AZE-SUN-INT-QMS-RFI-CIV-0065",
+        "AZE-SUN-INT-QMS-RFI-CIV-0064",
+        "[continuation]",
+    ]);
+    let params = ProcessScansParams {
+        source,
+        destination: destination.clone(),
+        organize_into_rfi_folders: false,
+        keep_original: true,
+        scan_mode: Default::default(),
+        correct_orientation: false,
+        trash_root: None,
+    };
+    let warnings = |plan: &docflow_lib::contracts::Plan| {
+        plan.warnings
+            .iter()
+            .map(|warning| (warning.key.clone(), warning.subject.clone()))
+            .collect::<Vec<_>>()
+    };
+
+    let plan = preview_fast_covers(&params, &ocr, |_| {}, || false).unwrap();
+    assert_eq!(
+        warnings(&plan),
+        [
+            ("warn.no_code".into(), "batch.pdf — pages 1-1".into()),
+            (
+                "warn.duplicate".into(),
+                "batch.pdf — pages 4-5 — AZE-SUN-INT-QMS-RFI-CIV-0064".into()
+            ),
+        ]
+    );
+    let repeated = plan
+        .steps
+        .iter()
+        .find(|step| {
+            step.dst
+                .as_deref()
+                .is_some_and(|dst| dst.ends_with("batch - pages 0004-0005.pdf"))
+        })
+        .expect("the repeated packet still goes to review");
+    assert_eq!(repeated.note_key.as_deref(), Some("note.needs_review"));
+    assert_eq!(repeated.meta["code"], json!("AZE-SUN-INT-QMS-RFI-CIV-0064"));
+
+    let taken = destination.join("CIV/RFI No. AZE-SUN-INT-QMS-RFI-CIV-0065.pdf");
+    std::fs::create_dir_all(taken.parent().unwrap()).unwrap();
+    std::fs::write(&taken, b"existing").unwrap();
+    let plan = preview_fast_covers(&params, &ocr, |_| {}, || false).unwrap();
+    assert!(warnings(&plan).contains(&(
+        "warn.exists".into(),
+        "batch.pdf — pages 3-3 — AZE-SUN-INT-QMS-RFI-CIV-0065".into()
+    )));
+}

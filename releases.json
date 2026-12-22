@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.10.1",
+  "currentVersion": "2.10.2",
   "releases": [
+    {
+      "version": "2.10.2",
+      "tag": "v2.10.2",
+      "date": "2026-12-22",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Report a repeated RFI in one scan as a duplicate with its number instead of number not found"
+    },
     {
       "version": "2.10.1",
       "tag": "v2.10.1",
       "date": "2026-12-22",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Distribute all ELE 1.6 RFIs consistently between A4 and A12/1"
     },
     {

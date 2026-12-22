@@ -49,6 +49,9 @@ identity or secrets.
   non-MEC group, the pages from the checklist through the next confirmed
   cover go to Review, excluding the new cover. The split does not join
   noncontiguous attachments to a prior packet.
+- When a confirmed RFI cover appears again later in the same PDF, the repeated
+  packet goes to Review. The warning says duplicate and names the RFI and pages;
+  it must not say that the number was not found.
 - When safe PDF page extraction is unsupported, the complete source PDF goes to
   `_review` unchanged with an unreadable warning. Page separation preserves
   supported XMP metadata, including indirect stream lengths.

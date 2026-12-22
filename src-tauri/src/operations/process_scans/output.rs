@@ -74,6 +74,18 @@ pub(super) fn page_range(pages: &[usize]) -> String {
     }
 }
 
+/// Warning subject: the file, then its pages and recognized RFI when they are known.
+pub(super) fn issue_subject(pdf: &Path, pages: Option<&[usize]>, code: Option<&str>) -> String {
+    let mut subject = display_name(pdf);
+    if let Some(pages) = pages {
+        subject.push_str(&format!(" — {}", page_range(pages)));
+    }
+    if let Some(code) = code {
+        subject.push_str(&format!(" — {code}"));
+    }
+    subject
+}
+
 pub(super) fn push_candidate_output(
     plan: &mut Plan,
     candidate: &Candidate,
@@ -259,6 +271,9 @@ pub(super) fn push_review_outputs(
             rotations: review.rotations,
         };
         let mut meta = JsonObject::new();
+        if let Some(code) = review.code {
+            meta.insert("code".to_string(), Value::String(code));
+        }
         meta.insert("reason".to_string(), Value::String(review.reason));
         push_candidate_output(
             plan,
@@ -313,7 +328,7 @@ pub(super) fn push_group_outputs(
     if target.exists() {
         plan.warnings.push(Warning {
             key: "warn.exists".to_string(),
-            subject: display_name(&winner.path),
+            subject: issue_subject(&winner.path, winner.pages.as_deref(), Some(&code)),
         });
         let mut meta = JsonObject::new();
         meta.insert("code".to_string(), Value::String(code.clone()));
@@ -408,7 +423,7 @@ pub(super) fn push_group_outputs(
     for older in files {
         plan.warnings.push(Warning {
             key: "warn.duplicate".to_string(),
-            subject: display_name(&older.path),
+            subject: issue_subject(&older.path, older.pages.as_deref(), Some(&code)),
         });
         let mut meta = JsonObject::new();
         meta.insert("code".to_string(), Value::String(code.clone()));

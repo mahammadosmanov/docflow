@@ -1,6 +1,6 @@
 # DocFlow
 
-DocFlow 2.10.1 is a Tauri 2 desktop application with nine registered document
+DocFlow 2.10.2 is a Tauri 2 desktop application with nine registered document
 workflows:
 
 - Fast RFI Scan: separate confirmed multi-RFI scans or read only page one for

@@ -5,6 +5,13 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.10.2 - 2026-12-22
+
+### Fixed
+
+- Report an RFI that appears twice in one Fast RFI Scan PDF as a duplicate, with its number and pages. It was wrongly reported as "RFI number not found". The repeated pages still go to Review.
+- Show the RFI number, and the pages when a PDF is split, when a scan output already exists or repeats another file.
+
 ## 2.10.1 - 2026-12-22
 
 - Distribute all ELE 1.6 RFIs between A4 and A12/1 consistently, regardless of source location.

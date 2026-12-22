@@ -69,6 +69,8 @@ struct Candidate {
 
 struct ReviewPages {
     path: PathBuf,
+    /// The confirmed RFI when the pages repeat one already found in the same PDF.
+    code: Option<String>,
     pages: Vec<usize>,
     reason: String,
     rotations: Vec<ApprovedRotation>,
@@ -76,6 +78,8 @@ struct ReviewPages {
 
 struct PageGroup {
     code: Option<String>,
+    /// Set when a confirmed cover repeats an RFI already grouped from this PDF.
+    duplicate_of: Option<String>,
     pages: Vec<usize>,
     confidence: f64,
     source: String,

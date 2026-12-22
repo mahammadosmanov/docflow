@@ -242,7 +242,9 @@ where
                     .copied()
                     .collect();
                 plan.warnings.push(Warning {
-                    key: if group.reason == UNMATCHED_CHECKLIST {
+                    key: if group.duplicate_of.is_some() {
+                        "warn.duplicate"
+                    } else if group.reason == UNMATCHED_CHECKLIST {
                         UNMATCHED_CHECKLIST
                     } else if group.source.starts_with("ocr:fast-cover:uncertain:") {
                         "warn.low_confidence"
@@ -250,10 +252,11 @@ where
                         "warn.no_code"
                     }
                     .to_string(),
-                    subject: format!("{} — {}", display_name(pdf), page_range(&group.pages)),
+                    subject: issue_subject(pdf, Some(&group.pages), group.duplicate_of.as_deref()),
                 });
                 review_pages.push(ReviewPages {
                     path: pdf.clone(),
+                    code: group.duplicate_of,
                     pages: group.pages,
                     reason: group.reason,
                     rotations: group_rotations,
@@ -363,6 +366,7 @@ where
                 } else {
                     active = Some(PageGroup {
                         code: None,
+                        duplicate_of: None,
                         pages: vec![page_index],
                         confidence: 0.0,
                         source: String::new(),
@@ -386,6 +390,7 @@ where
             flush_page_group(&mut active, &mut local_groups);
             active = Some(PageGroup {
                 code: None,
+                duplicate_of: None,
                 pages: vec![page_index],
                 confidence: read.matched.confidence,
                 source: read.source,
@@ -412,6 +417,7 @@ where
             if !seen_codes.insert(code.clone()) {
                 active = Some(PageGroup {
                     code: None,
+                    duplicate_of: Some(code.clone()),
                     pages: vec![page_index],
                     confidence: read.matched.confidence,
                     source: read.source,
@@ -420,6 +426,7 @@ where
             } else {
                 active = Some(PageGroup {
                     code: Some(code),
+                    duplicate_of: None,
                     pages: vec![page_index],
                     confidence: read.matched.confidence,
                     source: read.source,
@@ -440,6 +447,7 @@ where
             } else {
                 active = Some(PageGroup {
                     code: None,
+                    duplicate_of: None,
                     pages: vec![page_index],
                     confidence: 0.0,
                     source: read.source,
@@ -450,6 +458,7 @@ where
             flush_page_group(&mut active, &mut local_groups);
             active = Some(PageGroup {
                 code: None,
+                duplicate_of: None,
                 pages: vec![page_index],
                 confidence: read.matched.confidence,
                 source: read.source,
