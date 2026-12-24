@@ -24,6 +24,10 @@
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --space: 1;
+  --control-height: 44px;
+  --row-height: 48px;
+  --row-height-compact: 40px;
+  --header-height: 62px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -71,7 +75,6 @@
   }
 }
 
-:root[data-theme="dark"] .operation-card,
 :root[data-theme="dark"] .feature-card,
 :root[data-theme="dark"] .content-card,
 :root[data-theme="dark"] .settings-group,
@@ -80,7 +83,6 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .operation-card,
   :root[data-theme="system"] .feature-card,
   :root[data-theme="system"] .content-card,
   :root[data-theme="system"] .settings-group,
@@ -99,5 +101,17 @@
   font-family: "SFMono-Regular", Consolas, monospace;
 }
 :root[data-compact="true"] {
-  --space: 0.78;
+  --space: 0.6;
+  --control-height: 36px;
+  --row-height: 38px;
+  --row-height-compact: 32px;
+  --header-height: 48px;
+}
+/* Touch targets stay at 44px even in the compact layout. */
+@media (pointer: coarse) {
+  :root[data-compact="true"] {
+    --control-height: 44px;
+    --row-height: 48px;
+    --row-height-compact: 44px;
+  }
 }

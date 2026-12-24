@@ -1,0 +1,46 @@
+.command-palette {
+  display: grid;
+  gap: 10px;
+}
+.command-palette > input {
+  width: 100%;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+.command-palette > p {
+  margin: 0;
+  color: var(--muted);
+}
+.command-palette-list {
+  display: grid;
+  max-height: min(52vh, 420px);
+  overflow: auto;
+}
+.command-palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--row-height-compact);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.command-palette-item > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.command-palette-item > small {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.command-palette-item[aria-selected="true"] {
+  background: var(--surface-2);
+  box-shadow: inset 2px 0 0 var(--text);
+}

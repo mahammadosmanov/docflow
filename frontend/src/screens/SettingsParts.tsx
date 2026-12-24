@@ -6,18 +6,21 @@ import {
 } from "react";
 
 export function SettingsGroup({
+  id,
   title,
   icon,
   help,
   children,
 }: {
+  /** Lets quick search open Settings at this group. */
+  id?: string;
   title: string;
   icon: ReactNode;
   help?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="settings-group">
+    <section className="settings-group" id={id && `settings-${id}`} tabIndex={id ? -1 : undefined}>
       <div className="settings-title">
         <span>{icon}</span>
         <div>

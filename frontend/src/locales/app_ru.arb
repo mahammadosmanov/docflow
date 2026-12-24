@@ -1569,5 +1569,12 @@
   "pdfInspector.rotation": "Страница {number}: поворот {rotation}°",
   "workspace.openOperations": "Открытые операции",
   "workspace.closeConfirm": "Закрыть эту операцию и удалить предварительный просмотр или черновик?",
-  "workspace.close": "Закрыть операцию {name}"
+  "workspace.close": "Закрыть операцию {name}",
+  "home.pin": "Закрепить вверху",
+  "home.unpin": "Открепить",
+  "home.pinFailed": "Не удалось сохранить закрепление.",
+  "palette.title": "Быстрый поиск",
+  "palette.placeholder": "Поиск операций, страниц, шаблонов или настроек…",
+  "palette.empty": "Совпадений нет.",
+  "palette.pages": "Страницы"
 }

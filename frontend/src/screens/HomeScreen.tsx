@@ -9,6 +9,8 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Pin,
+  PinOff,
   Printer,
   RefreshCw,
   RotateCcw,
@@ -30,6 +32,7 @@ import {
   Header,
   IconButton,
 } from "../components/ui";
+import { Notice } from "../components/feedback";
 import {
   type Strings,
 } from "../i18n";
@@ -153,6 +156,7 @@ export function HomeScreen({
   onAuth,
   onPrefs,
   navigate,
+  onQuickSearch,
 }: {
   bridge: Bridge;
   bootstrap: Bootstrap;
@@ -160,6 +164,7 @@ export function HomeScreen({
   onAuth: (auth: AuthState) => void;
   onPrefs?: (prefs: AppPrefs) => void;
   navigate: (route: Route) => void;
+  onQuickSearch?: () => void;
 }) {
   const signOut = async () => onAuth(await bridge.call("auth/signOut"));
   const [searchQuery, setSearchQuery] = useState("");
@@ -213,12 +218,32 @@ export function HomeScreen({
   const recentOperations = recentIds
     .map((id) => bootstrap.operations.find((operation) => operation.id === id))
     .filter((operation) => operation !== undefined)
+    // The primary scan already has its own card right above.
+    .filter((operation) => operation.id !== primaryScan?.id)
     .slice(0, 3);
-  const listedOperations =
-    promotePrimaryScan && primaryScan
-      ? filteredOperations.filter((operation) => operation.id !== primaryScan.id)
-      : filteredOperations;
-
+  const pinnedIds = bootstrap.prefs.pinnedOperations ?? [];
+  const pinRank = (id: string) => {
+    const index = pinnedIds.indexOf(id);
+    return index === -1 ? pinnedIds.length : index;
+  };
+  // The sort is stable, so unpinned operations keep their registry order.
+  const listedOperations = filteredOperations
+    .filter((operation) => !promotePrimaryScan || operation.id !== primaryScan?.id)
+    .sort((left, right) => pinRank(left.id) - pinRank(right.id));
+  const [pinError, setPinError] = useState("");
+  const togglePin = async (id: string) => {
+    setPinError("");
+    try {
+      const updated = await bridge.call("settings/update", {
+        pinnedOperations: pinnedIds.includes(id)
+          ? pinnedIds.filter((item) => item !== id)
+          : [...pinnedIds, id],
+      });
+      onPrefs?.(updated);
+    } catch {
+      setPinError(s.t("home.pinFailed"));
+    }
+  };
 
   const latestTheme = useRef(bootstrap.prefs.theme);
   latestTheme.current = bootstrap.prefs.theme;
@@ -252,8 +277,15 @@ export function HomeScreen({
   return (
     <div className="screen">
       <Header
+        title={s.t("home.title")}
+        titleAs="h1"
         trailing={
           <>
+            <div className="safe-badge" title={s.t("ops.subheading")}>
+            <Shield /> {s.t("home.previewFirst")}{" "}
+            <span aria-hidden="true">·</span>
+            <span>v{bootstrap.version}</span>
+          </div>
             <IconButton
               label={s.t("action.toggleTheme")}
               onClick={() => void toggleTheme()}
@@ -276,24 +308,12 @@ export function HomeScreen({
         }
       />
       <main className="dashboard-pane">
-        <section className="page-heading">
-          <div>
-            <h1>{s.t("home.title")}</h1>
-            <p>{s.t("home.subtitle")}</p>
-          </div>
-          <div className="safe-badge">
-            <Shield /> {s.t("home.previewFirst")}{" "}
-            <span aria-hidden="true">·</span>
-            <span>v{bootstrap.version}</span>
-          </div>
-        </section>
         <HomeRecovery
           key={ownEmail}
           bridge={bridge}
           s={s}
           onOpen={() => navigate({ name: "recovery" })}
         />
-        <PdfInspector bridge={bridge} s={s} />
         {primaryScan && promotePrimaryScan && (
           <button
             type="button"
@@ -307,7 +327,7 @@ export function HomeScreen({
             </span>
             <span className="primary-scan-copy">
               <strong>{s.t(primaryScan.titleKey)}</strong>
-              <small>{s.t(primaryScan.descriptionKey)}</small>
+              <small title={s.t(primaryScan.descriptionKey)}>{s.t(primaryScan.descriptionKey)}</small>
             </span>
             <ChevronRight aria-hidden="true" />
           </button>
@@ -330,15 +350,8 @@ export function HomeScreen({
         )}
         <div className="dashboard-grid workspace-dashboard-grid">
           <section className="dashboard-section">
-            <div className="section-heading">
-              <div>
-                <h2>{s.t("ops.heading")}</h2>
-                <p>{s.t("ops.subheading")}</p>
-              </div>
-              <span className="section-count">
-                {filteredOperations.length} / {bootstrap.operations.length}
-              </span>
-            </div>
+            <h2 className="visually-hidden">{s.t("ops.heading")}</h2>
+            <div className="operation-toolbar">
             <div className="operation-search-bar">
               <FileSearch className="search-icon" />
               <input
@@ -359,6 +372,18 @@ export function HomeScreen({
                   <X />
                 </button>
               )}
+              {!searchQuery && onQuickSearch && (
+                <button
+                  type="button"
+                  className="quick-search-hint"
+                  title={s.t("palette.title")}
+                  aria-label={s.t("palette.title")}
+                  aria-keyshortcuts="Control+K Meta+K"
+                  onClick={onQuickSearch}
+                >
+                  {/Mac/.test(navigator.userAgent) ? "⌘K" : "Ctrl K"}
+                </button>
+              )}
             </div>
             <div className="category-filter-chips">
               {(["all", "scans", "excel", "mail", "system"] as const).map(
@@ -371,17 +396,12 @@ export function HomeScreen({
                     onClick={() => setActiveCategory(cat)}
                   >
                     {s.t(`ops.category.${cat}`)}
-                    <span className="chip-count">
-                      {cat === "all"
-                        ? bootstrap.operations.length
-                        : bootstrap.operations.filter(
-                            (o) => getOperationCategory(o.id) === cat,
-                          ).length}
-                    </span>
                   </button>
                 ),
               )}
             </div>
+            </div>
+            {pinError && <Notice kind="error">{pinError}</Notice>}
             {filteredOperations.length === 0 ? (
               <div className="empty-search-state">
                 <CircleAlert />
@@ -402,34 +422,44 @@ export function HomeScreen({
               </div>
             ) : (
               <div className="operation-list">
-                {listedOperations.map((operation) => (
-                  <button
-                    type="button"
-                    className="operation-card"
-                    key={operation.id}
-                    onClick={() => navigate({ name: "operation", operation })}
-                  >
-                    <span className="operation-icon">
-                      {getOperationIcon(operation.id)}
-                    </span>
-                    <span className="operation-copy">
-                      <div className="operation-header-row">
-                        <strong>{s.t(operation.titleKey)}</strong>
-                        <span className="category-tag">
-                          {s.t(
-                            `ops.category.${getOperationCategory(operation.id)}`,
-                          )}
+                {listedOperations.map((operation) => {
+                  const pinned = pinnedIds.includes(operation.id);
+                  const titleId = `operation-title-${operation.id}`;
+                  return (
+                    <div className="operation-row" key={operation.id}>
+                      <button
+                        type="button"
+                        className="operation-card"
+                        onClick={() => navigate({ name: "operation", operation })}
+                      >
+                        <span className="operation-icon">
+                          {getOperationIcon(operation.id)}
                         </span>
-                      </div>
-                      <small>{s.t(operation.descriptionKey)}</small>
-                    </span>
-                    <ChevronRight />
-                  </button>
-                ))}
+                        <span className="operation-copy">
+                          <strong id={titleId}>{s.t(operation.titleKey)}</strong>
+                          <small title={s.t(operation.descriptionKey)}>
+                            {s.t(operation.descriptionKey)}
+                          </small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button operation-pin"
+                        title={s.t(pinned ? "home.unpin" : "home.pin")}
+                        aria-label={s.t(pinned ? "home.unpin" : "home.pin")}
+                        aria-describedby={titleId}
+                        onClick={() => void togglePin(operation.id)}
+                      >
+                        {pinned ? <PinOff /> : <Pin />}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
         </div>
+        <PdfInspector bridge={bridge} s={s} />
       </main>
     </div>
   );

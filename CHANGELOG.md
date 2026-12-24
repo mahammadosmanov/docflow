@@ -5,6 +5,19 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.12.0 - 2026-12-22
+
+### Added
+
+- Pin operations to the top of the workspace.
+- Open any operation, page, saved template or settings group with Ctrl+K (⌘K on macOS).
+
+### Changed
+
+- Show operations as compact rows. All of them fit on the first screen of a default window when no interrupted work is listed.
+- Move the PDF page inspector below the operations.
+- Make Compact layout reduce row, button, field and header heights. Touch screens keep 44px targets.
+
 ## 2.11.0 - 2026-12-22
 
 ### Changed

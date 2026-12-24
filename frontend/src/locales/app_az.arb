@@ -1569,5 +1569,12 @@
   "pdfInspector.rotation": "Səhifə {number}: {rotation}° döndürmə",
   "workspace.openOperations": "Açıq əməliyyatlar",
   "workspace.closeConfirm": "Bu əməliyyatı bağlayıb önizləməni və ya qaralamanı silmək istəyirsiniz?",
-  "workspace.close": "{name} əməliyyatını bağla"
+  "workspace.close": "{name} əməliyyatını bağla",
+  "home.pin": "Yuxarıya bərkit",
+  "home.unpin": "Bərkitməni ləğv et",
+  "home.pinFailed": "Bərkitmə yadda saxlanmadı.",
+  "palette.title": "Sürətli axtarış",
+  "palette.placeholder": "Əməliyyat, səhifə, şablon və ya ayar axtar…",
+  "palette.empty": "Uyğun nəticə yoxdur.",
+  "palette.pages": "Səhifələr"
 }

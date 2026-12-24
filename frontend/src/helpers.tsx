@@ -8,6 +8,19 @@ import {
   type Plan,
 } from "./types";
 
+/** Settings groups that quick search can open directly, with their title keys. */
+export const SETTINGS_SECTIONS = {
+  language: "prefs.language",
+  theme: "prefs.theme",
+  font: "prefs.font",
+  fontSize: "prefs.fontSize",
+  density: "prefs.density",
+  automation: "prefs.automation",
+  updates: "prefs.updates",
+  support: "prefs.support.title",
+} as const;
+export type SettingsSection = keyof typeof SETTINGS_SECTIONS;
+
 export type Route =
   | { name: "home" }
   | {
@@ -22,7 +35,7 @@ export type Route =
   | { name: "history" }
   | { name: "templates" }
   | { name: "admin" }
-  | { name: "settings"; back: "home" | "login" | "pending" };
+  | { name: "settings"; back: "home" | "login" | "pending"; section?: SettingsSection };
 
 export const usernamePattern = /^[a-zA-Z0-9._-]{3,24}$/;
 

@@ -166,6 +166,9 @@ impl NativeBackend {
         if let Some(compact) = request.compact {
             preferences.compact = compact;
         }
+        if let Some(pinned_operations) = request.pinned_operations {
+            preferences.pinned_operations = pinned_operations;
+        }
         if let Some(start_with_windows) = request.start_with_windows {
             platform::set_start_with_windows(start_with_windows)
                 .map_err(|_| BackendError::settings_write())?;

@@ -13,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import {
+  useEffect,
   useState,
 } from "react";
 import {
@@ -36,6 +37,7 @@ import {
   type ThemePreference,
 } from "../types";
 import {
+  type SettingsSection,
   humanError,
   usernamePattern,
 } from "../helpers";
@@ -55,6 +57,7 @@ export function SettingsScreen({
   onPrefs,
   onAuth,
   onBack,
+  section,
 }: {
   bridge: Bridge;
   auth: AuthState;
@@ -63,7 +66,14 @@ export function SettingsScreen({
   onPrefs: (prefs: AppPrefs) => void;
   onAuth: (auth: AuthState) => void;
   onBack: () => void;
+  section?: SettingsSection;
 }) {
+  useEffect(() => {
+    if (!section) return;
+    const group = document.getElementById(`settings-${section}`);
+    group?.scrollIntoView?.({ block: "start" });
+    group?.focus({ preventScroll: true });
+  }, [section]);
   const [username, setUsername] = useState(auth.user?.username ?? "");
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
@@ -135,7 +145,7 @@ export function SettingsScreen({
             {saved && <Notice kind="info">{saved}</Notice>}
           </SettingsGroup>
         )}
-        <SettingsGroup title={s.t("prefs.language")} icon={<BadgeCheck />}>
+        <SettingsGroup id="language" title={s.t("prefs.language")} icon={<BadgeCheck />}>
           <ChoiceGrid
             value={prefs.locale ?? "system"}
             options={[
@@ -153,7 +163,7 @@ export function SettingsScreen({
             }
           />
         </SettingsGroup>
-        <SettingsGroup title={s.t("prefs.theme")} icon={<SlidersHorizontal />}>
+        <SettingsGroup id="theme" title={s.t("prefs.theme")} icon={<SlidersHorizontal />}>
           <Segmented
             value={prefs.theme}
             options={(["system", "light", "dark"] as ThemePreference[]).map(
@@ -165,6 +175,7 @@ export function SettingsScreen({
           />
         </SettingsGroup>
         <SettingsGroup
+          id="font"
           title={s.t("prefs.font")}
           icon={<FileSearch />}
           help={s.t("prefs.font.help")}
@@ -178,6 +189,7 @@ export function SettingsScreen({
           />
         </SettingsGroup>
         <SettingsGroup
+          id="fontSize"
           title={s.t("prefs.fontSize")}
           icon={<SlidersHorizontal />}
         >
@@ -199,6 +211,7 @@ export function SettingsScreen({
           <div className="font-sample">{s.t("prefs.fontSize.sample")}</div>
         </SettingsGroup>
         <SettingsGroup
+          id="density"
           title={s.t("prefs.density")}
           icon={<SlidersHorizontal />}
           help={s.t("prefs.density.help")}
@@ -215,6 +228,7 @@ export function SettingsScreen({
           </label>
         </SettingsGroup>
         <SettingsGroup
+          id="automation"
           title={s.t("prefs.automation")}
           icon={<Monitor />}
           help={s.t("prefs.automation.help")}
@@ -231,10 +245,11 @@ export function SettingsScreen({
           </label>
         </SettingsGroup>
         {auth.allowed && <FollowUpExceptionsSettings bridge={bridge} s={s} />}
-        <SettingsGroup title={s.t("prefs.updates")} icon={<Monitor />} help={s.t("prefs.updates.help")}>
+        <SettingsGroup id="updates" title={s.t("prefs.updates")} icon={<Monitor />} help={s.t("prefs.updates.help")}>
           <UpdateNotice bridge={bridge} s={s} inline />
         </SettingsGroup>
         <SettingsGroup
+          id="support"
           title={s.t("prefs.support.title")}
           icon={<Shield />}
           help={s.t("prefs.support.help")}

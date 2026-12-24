@@ -494,6 +494,9 @@ fn preferences_validate_clamp_round_trip_and_reset_compatibly() {
             compact: true,
             start_with_windows: true,
             replica_sync_enabled: true,
+            pinned_operations: ["rfi.log_add", "bad id", "rfi.log_add", "files.batch_print"]
+                .map(str::to_string)
+                .to_vec(),
         })
         .expect("preferences should save");
     assert_eq!(
@@ -506,6 +509,9 @@ fn preferences_validate_clamp_round_trip_and_reset_compatibly() {
             compact: true,
             start_with_windows: true,
             replica_sync_enabled: true,
+            pinned_operations: ["rfi.log_add", "files.batch_print"]
+                .map(str::to_string)
+                .to_vec(),
         }
     );
 

@@ -131,6 +131,7 @@ export interface AppPrefs {
   compact: boolean;
   startWithWindows: boolean;
   replicaSyncEnabled: boolean;
+  pinnedOperations?: string[];
 }
 
 export interface Bootstrap {

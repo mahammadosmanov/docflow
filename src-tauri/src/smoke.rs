@@ -116,6 +116,7 @@ fn bootstrap_settings(root: &Path) -> Result<(Bootstrap, u128), String> {
         compact: true,
         start_with_windows: false,
         replica_sync_enabled: false,
+        pinned_operations: vec![FAST_COVER_OPERATION_ID.to_string()],
     };
     settings
         .save_preferences(preferences.clone())

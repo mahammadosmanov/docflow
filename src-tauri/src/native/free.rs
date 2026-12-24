@@ -412,6 +412,8 @@ pub(super) struct SettingsUpdate {
     pub(super) compact: Option<bool>,
     #[serde(default)]
     pub(super) start_with_windows: Option<bool>,
+    #[serde(default)]
+    pub(super) pinned_operations: Option<Vec<String>>,
 }
 
 #[derive(Debug, Default, PartialEq)]

@@ -1569,5 +1569,12 @@
   "pdfInspector.rotation": "Sayfa {number}: {rotation}° döndürme",
   "workspace.openOperations": "Açık işlemler",
   "workspace.closeConfirm": "Bu işlemi kapatıp önizlemeyi veya taslağı silmek istiyor musunuz?",
-  "workspace.close": "{name} işlemini kapat"
+  "workspace.close": "{name} işlemini kapat",
+  "home.pin": "Başa sabitle",
+  "home.unpin": "Sabitlemeyi kaldır",
+  "home.pinFailed": "Sabitleme kaydedilemedi.",
+  "palette.title": "Hızlı arama",
+  "palette.placeholder": "İşlem, sayfa, şablon veya ayar ara…",
+  "palette.empty": "Eşleşen sonuç yok.",
+  "palette.pages": "Sayfalar"
 }

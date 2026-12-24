@@ -21,7 +21,7 @@
   gap: 5px;
 }
 .app-nav-item {
-  min-height: 44px;
+  min-height: var(--control-height);
   padding-inline: 11px;
   border-radius: var(--radius-md);
 }
@@ -40,7 +40,7 @@
   backdrop-filter: none;
 }
 .header-main {
-  min-height: 62px;
+  min-height: var(--header-height);
   padding-inline: clamp(16px, 2.4vw, 32px);
 }
 .header-left,
@@ -118,7 +118,7 @@
   background: var(--surface);
 }
 .operation-list {
-  gap: 10px;
+  gap: calc(6px * var(--space));
 }
 @media (min-width: 1180px) {
   .operation-list {
@@ -135,14 +135,32 @@
   background: var(--surface);
   box-shadow: none;
 }
-.operation-card {
-  min-height: 112px;
-  padding: calc(17px * var(--space)) 18px;
-  align-items: flex-start;
-  gap: 13px;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
+.operation-row {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.operation-row:hover {
+  border-color: var(--line-strong);
+}
+.operation-row > .operation-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--row-height);
+  padding: calc(6px * var(--space)) 12px;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+}
+.operation-row > .operation-pin {
+  flex: none;
+  align-self: center;
+  height: calc(var(--row-height) - 8px);
+  margin-inline-end: 4px;
+  color: var(--muted);
 }
 .operation-card:hover {
   transform: none;
@@ -156,7 +174,10 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
-.operation-icon,
+.operation-row .operation-icon {
+  width: calc(var(--row-height) - 18px);
+  height: calc(var(--row-height) - 18px);
+}
 .history-icon,
 .avatar {
   width: 38px;
@@ -166,47 +187,50 @@
   background: var(--surface-2);
 }
 .operation-copy {
-  gap: 6px;
+  gap: 1px;
+}
+.operation-copy strong {
+  font-size: 0.9375rem;
+  line-height: 1.3;
 }
 .operation-copy small {
   font-size: 0.8125rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-/* Home cards show two lines; the operation screen shows the full description,
+/* Home shows one line; the operation screen shows the full description,
    and assistive technology still reads the whole text. */
-.operation-list .operation-copy small {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
+.operation-list .operation-copy small,
 .primary-scan-copy small {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  display: block;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.operation-header-row {
-  align-items: flex-start;
-  gap: 6px 8px;
-}
-.operation-header-row strong {
-  font-size: 0.9375rem;
-  line-height: 1.35;
+:root[data-compact="true"] .operation-list .operation-copy small {
+  display: none;
 }
 .category-tag {
+  min-width: 0;
   padding: 3px 7px;
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   letter-spacing: 0;
   text-transform: none;
+  overflow-wrap: anywhere;
+}
+.operation-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 .operation-search-bar {
-  min-height: 46px;
-  margin-bottom: 14px;
+  flex: 1 1 150px;
+  min-height: calc(var(--control-height) - 8px);
+  margin-bottom: 0;
+  padding-block: 0;
   padding-inline: 14px;
   border-radius: var(--radius-md);
   box-shadow: none;
@@ -216,11 +240,11 @@
   font-size: 0.9375rem;
 }
 .category-filter-chips {
-  gap: 7px;
-  margin-bottom: 20px;
+  gap: 6px;
+  margin-bottom: 0;
 }
 .category-chip {
-  min-height: 36px;
+  min-height: calc(var(--control-height) - 8px);
   padding: 6px 11px;
   border-radius: var(--radius-sm);
 }
@@ -228,13 +252,10 @@
   background: var(--inverse);
   color: var(--inverse-text);
 }
-.category-chip .chip-count {
-  font-variant-numeric: tabular-nums;
-}
 .primary-scan-card {
-  min-height: 94px;
-  margin-bottom: 30px;
-  padding: 17px 20px;
+  min-height: calc(var(--row-height) + 12px);
+  margin-bottom: calc(14px * var(--space));
+  padding: calc(10px * var(--space)) 16px;
   border-color: var(--inverse);
   border-radius: var(--radius-md);
   color: var(--inverse-text);
@@ -289,7 +310,7 @@
   line-height: 1.45;
 }
 .input-shell {
-  min-height: 44px;
+  min-height: var(--control-height);
   height: auto;
   border-radius: var(--radius-md);
 }
@@ -298,13 +319,13 @@
 .settings-account input,
 .review-row input,
 select {
-  min-height: 44px;
+  min-height: var(--control-height);
   height: auto;
   border-radius: var(--radius-md);
   font-size: 0.9375rem;
 }
 .input-shell input {
-  min-height: 42px;
+  min-height: calc(var(--control-height) - 2px);
 }
 .field textarea {
   min-height: 100px;
@@ -313,10 +334,10 @@ select {
   line-height: 1.5;
 }
 .button {
-  min-height: 42px;
+  min-height: calc(var(--control-height) - 2px);
   min-width: 0;
   max-width: 100%;
-  padding: 9px 14px;
+  padding: calc(9px * var(--space)) 14px;
   border-radius: var(--radius-md);
   line-height: 1.3;
   white-space: normal;
@@ -690,14 +711,11 @@ textarea:focus-visible {
 .operation-list,
 .operation-card,
 .operation-copy,
-.operation-header-row,
-.operation-header-row strong,
-.category-tag {
+.operation-copy strong {
   min-width: 0;
 }
-.operation-header-row strong,
+.operation-copy strong,
 .operation-copy small,
-.category-tag,
 .primary-scan-copy,
 .primary-scan-copy strong,
 .primary-scan-copy small {
@@ -1125,4 +1143,13 @@ textarea[aria-invalid="true"] {
 .cell-columns {
   flex: 0 0 90px;
   min-width: 80px;
+}
+/* The home header keeps the version visible; the promise text needs the room of a wide window. */
+.app-header .safe-badge {
+  flex: 0 1 auto;
+}
+@media (max-width: 620px) {
+  .app-header .safe-badge {
+    display: none;
+  }
 }

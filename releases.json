@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.11.0",
+  "currentVersion": "2.12.0",
   "releases": [
+    {
+      "version": "2.12.0",
+      "tag": "v2.12.0",
+      "date": "2026-12-22",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Compact home, pinned operations, Ctrl+K quick search and a working compact layout"
+    },
     {
       "version": "2.11.0",
       "tag": "v2.11.0",
       "date": "2026-12-22",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Stop cancelled scans promptly and use up to eight OCR workers on capable machines"
     },
     {

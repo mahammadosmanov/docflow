@@ -38,6 +38,7 @@ import {
   applyAppearance,
 } from "./helpers";
 import { AppFrame, Splash } from "./AppFrame";
+import { QuickSearch } from "./QuickSearch";
 import {
   LoginScreen,
   PendingScreen,
@@ -79,6 +80,7 @@ export function App() {
   const initialStrings = useMemo(() => makeStrings(null), []);
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [fatal, setFatal] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [route, setRoute] = useState<Route>({ name: "home" });
   const [operationTabs, setOperationTabs] = useState<Array<{ id: string; route: Extract<Route, { name: "operation" }> }>>([]);
   const [activeOperationTab, setActiveOperationTab] = useState<string | null>(null);
@@ -208,6 +210,28 @@ export function App() {
     );
   }
 
+  const navigate = (next: Route) => {
+    if (applyLocked.current || workspaceBusy()) return;
+    if (leaveGuard.current) leaveGuard.current(() => openRoute(next));
+    else openRoute(next);
+  };
+  const generateFromTemplate = (code: string, codes: string[]) => {
+    const operation = bootstrap.operations.find(
+      (item) => item.id === "templates.generate_document",
+    );
+    if (!operation) return;
+    navigate({
+      name: "operation",
+      operation: {
+        ...operation,
+        schema: operation.schema.map((param) =>
+          param.name === "template" ? { ...param, choices: codes } : param,
+        ),
+      },
+      initialValues: { template: code },
+    });
+  };
+
   const page = (() => {
     switch (route.name) {
       case "operation":
@@ -222,6 +246,7 @@ export function App() {
             onPrefs={updatePrefs}
             onAuth={updateAuth}
             onBack={() => setRoute({ name: "home" })}
+            section={route.section}
           />
         );
       case "review":
@@ -242,22 +267,7 @@ export function App() {
             bridge={bridge}
             s={s}
             onBack={() => setRoute({ name: "home" })}
-            onGenerate={(code, codes) => {
-              const operation = bootstrap.operations.find(
-                (item) => item.id === "templates.generate_document",
-              );
-              if (!operation) return;
-              openRoute({
-                name: "operation",
-                operation: {
-                  ...operation,
-                  schema: operation.schema.map((param) =>
-                    param.name === "template" ? { ...param, choices: codes } : param,
-                  ),
-                },
-                initialValues: { template: code },
-              });
-            }}
+            onGenerate={generateFromTemplate}
           />
         );
       case "history":
@@ -299,6 +309,7 @@ export function App() {
             onAuth={updateAuth}
             onPrefs={updatePrefs}
             navigate={openRoute}
+            onQuickSearch={() => setSearchOpen(true)}
           />
         );
     }
@@ -311,12 +322,19 @@ export function App() {
       isAdmin={bootstrap.auth.isAdmin}
       user={bootstrap.auth.user}
       s={s}
-      onNavigate={(next) => {
-        if (applyLocked.current || workspaceBusy()) return;
-        if (leaveGuard.current) leaveGuard.current(() => setRoute(next));
-        else setRoute(next);
-      }}
+      onNavigate={navigate}
     >
+      <QuickSearch
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        bridge={bridge}
+        operations={bootstrap.operations}
+        isAdmin={bootstrap.auth.isAdmin}
+        s={s}
+        blocked={() => applyLocked.current || workspaceBusy()}
+        navigate={navigate}
+        onGenerate={generateFromTemplate}
+      />
       <Suspense fallback={null}>
         {(route.name === "home" || route.name === "operation") && operationTabs.length > 0 && (
           <nav className="workspace-strip" aria-label={s.t("workspace.openOperations")}>

@@ -19,6 +19,8 @@ const THEMES: &[&str] = &["system", "light", "dark"];
 const FONTS: &[&str] = &["system", "sans", "serif", "mono"];
 const MAX_OPERATION_PRESETS: usize = 20;
 const MAX_PRESET_NAME_CHARS: usize = 64;
+const MAX_PINNED_OPERATIONS: usize = 20;
+const MAX_PINNED_ID_BYTES: usize = 64;
 
 #[derive(Debug)]
 pub enum PresetStoreError {
@@ -370,6 +372,14 @@ impl SettingsStore {
                 .get("replicaSyncEnabled")
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
+            pinned_operations: raw
+                .get("pinnedOperations")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect(),
         })
     }
 
@@ -400,6 +410,18 @@ fn normalize_preferences(mut preferences: AppPrefs) -> AppPrefs {
     } else {
         1.0
     };
+    let mut seen = std::collections::BTreeSet::new();
+    preferences.pinned_operations.retain(|id| {
+        !id.is_empty()
+            && id.len() <= MAX_PINNED_ID_BYTES
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+            && seen.insert(id.clone())
+    });
+    preferences
+        .pinned_operations
+        .truncate(MAX_PINNED_OPERATIONS);
     preferences
 }
 

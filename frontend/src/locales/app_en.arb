@@ -1597,5 +1597,12 @@
   "pdfInspector.rotation": "Page {number}: {rotation}° rotation",
   "workspace.openOperations": "Open operations",
   "workspace.closeConfirm": "Close this operation and discard its preview or draft?",
-  "workspace.close": "Close {name}"
+  "workspace.close": "Close {name}",
+  "home.pin": "Pin to top",
+  "home.unpin": "Unpin",
+  "home.pinFailed": "The pin could not be saved.",
+  "palette.title": "Quick search",
+  "palette.placeholder": "Search operations, pages, templates or settings…",
+  "palette.empty": "No matching results.",
+  "palette.pages": "Pages"
 }

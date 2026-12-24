@@ -132,7 +132,10 @@ For one run only, use the exceptions field on the form instead (ADR 0059).
   Fast RFI Scan is the primary home task; the remaining registered operations
   stay searchable and category-filtered. Home also offers up to three of the
   signed-in operator's most recently journaled operations as shortcuts; the
-  shortcut only opens the operation and never reuses an old Plan. The sidebar becomes a compact icon
+  shortcut only opens the operation and never reuses an old Plan. Operations can
+  be pinned to the top of Home, and Ctrl/Cmd+K opens quick search over
+  operations, pages, cached templates and settings groups (ADR 0064). Compact
+  layout reduces row, control and header heights. The sidebar becomes a compact icon
   rail or bottom bar at narrower widths.
 - The shared responsive workspace allocates vertical space from the live header
   and keeps one stage-content scroll owner, with primary actions reachable on

@@ -169,6 +169,8 @@ pub struct AppPrefs {
     pub compact: bool,
     pub start_with_windows: bool,
     pub replica_sync_enabled: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pinned_operations: Vec<String>,
 }
 
 impl Default for AppPrefs {
@@ -181,6 +183,7 @@ impl Default for AppPrefs {
             compact: false,
             start_with_windows: false,
             replica_sync_enabled: false,
+            pinned_operations: Vec::new(),
         }
     }
 }
