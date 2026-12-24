@@ -197,6 +197,7 @@ impl SettingsStore {
                 id: presets[index].id.clone(),
                 name: name.to_string(),
                 values,
+                unavailable: Vec::new(),
             };
             presets[index] = preset.clone();
             preset
@@ -208,6 +209,7 @@ impl SettingsStore {
                 id: uuid::Uuid::new_v4().to_string(),
                 name: name.to_string(),
                 values,
+                unavailable: Vec::new(),
             };
             presets.push(preset.clone());
             preset
@@ -492,14 +494,29 @@ fn stored_preset_value_matches(
     parameter: &ParamDef,
     value: &Value,
 ) -> bool {
-    if operation.id == "files.batch_print" && parameter.name == "printer" {
+    // Printers and shared templates come and go, so a stored choice outlives its list.
+    let changing_choice = parameter.kind == ParamKind::Choice
+        && (!operation.supports_presets || parameter.name == "printer");
+    if changing_choice {
         return value.as_str().is_some_and(|printer| {
             !printer.trim().is_empty()
                 && printer.chars().count() <= 512
                 && !printer.chars().any(char::is_control)
         });
     }
-    preset_value_matches(parameter, value, true)
+    preset_keeps(operation, parameter) && preset_value_matches(parameter, value, true)
+}
+
+/// Batch Print presets hold print settings only (ADR 0009). Every other operation's
+/// profile also keeps its remembered folders and workbooks (ADR 0065).
+fn preset_keeps(operation: &OperationDef, parameter: &ParamDef) -> bool {
+    match parameter.kind {
+        ParamKind::Bool | ParamKind::Choice | ParamKind::Int => {
+            operation.supports_presets || parameter.remember
+        }
+        ParamKind::Folder | ParamKind::File => !operation.supports_presets && parameter.remember,
+        _ => false,
+    }
 }
 
 fn validate_new_preset_values(
@@ -516,10 +533,7 @@ fn validate_new_preset_values(
         else {
             continue;
         };
-        if !matches!(
-            parameter.kind,
-            ParamKind::Bool | ParamKind::Choice | ParamKind::Int
-        ) {
+        if !preset_keeps(operation, parameter) {
             continue;
         }
         if !preset_value_matches(parameter, &value, true) {
@@ -537,6 +551,9 @@ fn preset_value_matches(parameter: &ParamDef, value: &Value, validate_choices: b
             !validate_choices || parameter.choices.iter().any(|item| item == choice)
         }),
         ParamKind::Int => value.as_i64().is_some() || value.as_u64().is_some(),
+        ParamKind::Folder | ParamKind::File => value.as_str().is_some_and(|path| {
+            !path.is_empty() && path.chars().count() <= 4096 && !path.contains('\0')
+        }),
         _ => false,
     }
 }

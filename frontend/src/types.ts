@@ -37,6 +37,7 @@ export interface OperationPreset {
   id: string;
   name: string;
   values: Record<string, unknown>;
+  unavailable?: string[];
 }
 
 export interface Step {

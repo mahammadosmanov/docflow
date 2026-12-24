@@ -24,10 +24,8 @@
 .preset-toolbar {
   margin-bottom: calc(12px * var(--space));
   padding: 10px 12px;
-  display: grid;
-  gap: 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .preset-toolbar-heading {
@@ -35,6 +33,12 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+}
+.preset-toolbar > * + * {
+  margin-top: 8px;
+}
+.preset-toolbar > summary {
+  cursor: pointer;
 }
 .preset-toolbar-heading h3 {
   margin: 0;
@@ -46,23 +50,18 @@
   font-size: var(--text-xs);
 }
 .preset-toolbar-row {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  align-items: end;
 }
-.preset-toolbar-row.preset-save-row {
-  grid-template-columns: minmax(180px, 1fr) auto;
-}
-.preset-toolbar .field {
+.preset-toolbar-row > select,
+.preset-toolbar-row > input {
+  flex: 1 1 150px;
   min-width: 0;
-  gap: 5px;
 }
-.preset-name input {
-  min-width: 0;
-  width: 100%;
-  height: 38px;
+.preset-toolbar-row > input {
+  height: var(--control-height);
   padding: 0 12px;
   color: var(--text);
   background: var(--surface);
@@ -70,7 +69,7 @@
   border-radius: var(--radius-md);
   outline: 0;
 }
-.preset-name input:focus,
+.preset-toolbar-row > input:focus,
 .path-input input:focus,
 .settings-account input:focus,
 .review-row input:focus {

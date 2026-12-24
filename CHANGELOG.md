@@ -5,6 +5,13 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.13.0 - 2026-12-22
+
+### Added
+
+- Save the folders and settings of an operation as a named preset and bring them back in one click, for example one preset per site. Preview and approval are still required.
+- Report saved folders or templates that no longer exist and clear the field, so another site's folder is never used by mistake.
+
 ## 2.12.1 - 2026-12-22
 
 ### Changed

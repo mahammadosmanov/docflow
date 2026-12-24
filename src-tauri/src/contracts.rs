@@ -50,6 +50,8 @@ pub struct OperationPreset {
     pub id: String,
     pub name: String,
     pub values: JsonObject,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]

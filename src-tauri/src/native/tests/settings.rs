@@ -481,3 +481,93 @@ fn follow_up_shared_edits_are_single_code_idempotent_and_leave_local_protections
     assert_eq!(section["codes"], json!(["invalid legacy"]));
     assert_eq!(section["keep"], json!(true));
 }
+
+#[test]
+fn operation_profiles_keep_folders_as_rust_owned_selections() {
+    let temporary = tempfile::tempdir().unwrap();
+    let backend = test_backend(&temporary);
+    let source = temporary.path().join("site-a");
+    let destination = temporary.path().join("site-a-out");
+    std::fs::create_dir_all(&source).unwrap();
+    std::fs::create_dir_all(&destination).unwrap();
+    let select = |name: &str, path: &std::path::Path| {
+        json!(
+            backend
+                .register_selected_paths(
+                    rfi_file_group::OPERATION_ID,
+                    name,
+                    vec![path.to_path_buf()]
+                )
+                .unwrap()
+                .remove(0)
+        )
+    };
+    let save = |name: &str, source: Value, destination: Value| {
+        backend.dispatch(
+            BackendMethod::SettingsSavePreset,
+            json!({
+                "opId": rfi_file_group::OPERATION_ID,
+                "name": name,
+                "values": {"source": source, "destination": destination}
+            }),
+        )
+    };
+    let list = || {
+        backend
+            .dispatch(
+                BackendMethod::SettingsPresets,
+                json!({"opId": rfi_file_group::OPERATION_ID}),
+            )
+            .unwrap()
+    };
+
+    save(
+        "Site A",
+        select("source", &source),
+        select("destination", &destination),
+    )
+    .unwrap();
+    let listed = list();
+    let canonical = std::fs::canonicalize(&source).unwrap();
+    assert_eq!(
+        listed[0]["values"]["source"]["displayPath"],
+        canonical.to_string_lossy().as_ref()
+    );
+    let fresh: PathSelection = decode(listed[0]["values"]["source"].clone()).unwrap();
+    assert_eq!(
+        backend
+            .selections
+            .resolve(
+                &fresh,
+                &backend.caller_identity().unwrap(),
+                rfi_file_group::OPERATION_ID,
+                "source",
+                SelectionKind::Folder,
+            )
+            .unwrap(),
+        canonical
+    );
+    assert!(listed[0].get("unavailable").is_none());
+
+    // The webview cannot name a path, reuse another field's selection or forge an ID.
+    assert!(save("Raw", json!(source.to_string_lossy()), Value::Null).is_err());
+    assert!(save("Swapped", select("destination", &source), Value::Null).is_err());
+    assert!(
+        save(
+            "Forged",
+            json!({"selectionId": "forged", "displayPath": "/", "name": "/"}),
+            Value::Null
+        )
+        .is_err()
+    );
+    assert_eq!(list().as_array().unwrap().len(), 1);
+
+    std::fs::remove_dir(&source).unwrap();
+    let missing = list();
+    assert!(missing[0]["values"].get("source").is_none());
+    assert_eq!(missing[0]["unavailable"], json!(["source"]));
+
+    // Being away for a while (an unplugged drive) does not erase the stored folder.
+    std::fs::create_dir_all(&source).unwrap();
+    assert!(list()[0]["values"].get("source").is_some());
+}

@@ -1,4 +1,5 @@
 use super::*;
+use crate::contracts::OperationPreset;
 
 impl NativeBackend {
     pub(crate) fn register_selected_paths(
@@ -300,16 +301,80 @@ impl NativeBackend {
         &self,
         operation_id: &str,
     ) -> Result<OperationDef, BackendError> {
-        let operation = operation_registry(self.registry_facts())
+        operation_registry(self.registry_facts())
             .into_iter()
             .find(|operation| operation.id == operation_id)
-            .ok_or_else(|| BackendError::validation("unknown operation ID"))?;
-        if !operation.supports_presets {
-            return Err(BackendError::validation(
-                "operation does not support presets",
-            ));
+            .ok_or_else(|| BackendError::validation("unknown operation ID"))
+    }
+
+    /// Replaces the selections of a new profile with the paths Rust resolved for them.
+    /// The webview can never name a path itself.
+    pub(super) fn materialize_preset_values(
+        &self,
+        operation: &OperationDef,
+        mut values: Map<String, Value>,
+    ) -> Result<Map<String, Value>, BackendError> {
+        if operation.supports_presets {
+            return Ok(values);
         }
-        Ok(operation)
+        let caller = self.caller_identity()?;
+        for param in &operation.schema.params {
+            let Some(kind) = path_selection_kind(param.kind) else {
+                continue;
+            };
+            let Some(raw) = values.remove(&param.name).filter(|raw| !raw.is_null()) else {
+                continue;
+            };
+            let selection: PathSelection = decode(raw)?;
+            let path =
+                self.selections
+                    .resolve(&selection, &caller, &operation.id, &param.name, kind)?;
+            values.insert(
+                param.name.clone(),
+                Value::String(path.to_string_lossy().into_owned()),
+            );
+        }
+        Ok(values)
+    }
+
+    /// Turns stored paths into fresh selections. A path or choice that no longer exists is
+    /// dropped and named in `unavailable`, so the form can ask for it again.
+    pub(super) fn present_preset(
+        &self,
+        operation: &OperationDef,
+        mut preset: OperationPreset,
+    ) -> Result<OperationPreset, BackendError> {
+        if operation.supports_presets {
+            return Ok(preset);
+        }
+        let caller = self.caller_identity()?;
+        for param in &operation.schema.params {
+            let Some(stored) = preset.values.remove(&param.name) else {
+                continue;
+            };
+            let current = if let Some(kind) = path_selection_kind(param.kind) {
+                stored.as_str().and_then(|path| {
+                    self.selections
+                        .issue(&caller, &operation.id, &param.name, Path::new(path), kind)
+                        .ok()
+                        .map(|selection| json!(selection))
+                })
+            } else if param.kind == ParamKind::Choice {
+                stored
+                    .as_str()
+                    .is_some_and(|value| param.choices.iter().any(|choice| choice == value))
+                    .then_some(stored)
+            } else {
+                Some(stored)
+            };
+            match current {
+                Some(value) => {
+                    preset.values.insert(param.name.clone(), value);
+                }
+                None => preset.unavailable.push(param.name.clone()),
+            }
+        }
+        Ok(preset)
     }
 
     pub(super) fn materialize_preview(&self, params: Value) -> Result<Value, BackendError> {
@@ -394,5 +459,13 @@ impl NativeBackend {
             journals: self.filesystem.recover_pending(&caller)?,
             print_queue: self.print.latest(&caller)?,
         })
+    }
+}
+
+fn path_selection_kind(kind: ParamKind) -> Option<SelectionKind> {
+    match kind {
+        ParamKind::Folder => Some(SelectionKind::Folder),
+        ParamKind::File => Some(SelectionKind::File),
+        _ => None,
     }
 }

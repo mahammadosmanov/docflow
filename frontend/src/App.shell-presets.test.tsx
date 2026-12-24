@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -12,7 +11,7 @@ import { makeStrings } from "./i18n";
 import { formatConfidencePercent } from "./plan/EditablePlanTable";
 import { PlanView } from "./plan/PlanView";
 import { summarizePlanImpact } from "./plan/PlanSummaries";
-import { MockBridge, resetBridgeForTests } from "./lib/bridge";
+import { MockBridge } from "./lib/bridge";
 import type { Plan } from "./types";
 import { interceptMockBridge, signIn, registerAppTestCleanup } from "./test/appTestSupport";
 
@@ -121,33 +120,37 @@ describe("DocFlow shell: formatting and presets", () => {
     expect(call).not.toHaveBeenCalledWith("support/readiness");
     expect(call).not.toHaveBeenCalledWith("workItems/list");
   });
-  it("operation presets load only for capability-enabled operations", async () => {
-    const call = vi.spyOn(MockBridge.prototype, "call");
-
+  it("saves folders in a profile and never leaves another profile's folder behind", async () => {
+    const path = (name: string) => ({ selectionId: `sel-${name}`, displayPath: `/demo/${name}`, name });
+    let presets: Record<string, unknown>[] = [
+      { id: "b", name: "Site B", values: { dest: path("b-out") }, unavailable: ["source"] },
+    ];
+    interceptMockBridge((method, params) => {
+      if (method === "paths/select") return { handled: true, value: [path(String(params.paramName))] };
+      if (method === "settings/presets") return { handled: true, value: presets };
+      if (method === "settings/savePreset") {
+        const saved = { id: "a", name: params.name, values: params.values };
+        presets = [saved, ...presets];
+        return { handled: true, value: saved };
+      }
+      return { handled: false };
+    });
     render(<App />);
     await signIn();
-    fireEvent.click(
-      screen.getByText("Hızlı RFI Taraması", { selector: "strong" }),
-    );
-    await screen.findByRole("heading", { name: "Yapılandır" });
-    expect(
-      call.mock.calls.filter(([method]) => method === "settings/presets"),
-    ).toHaveLength(0);
+    fireEvent.click(screen.getByText("Hızlı RFI Taraması", { selector: "strong" }));
+    await screen.findByRole("option", { name: "Site B" });
+    fireEvent.click(screen.getByRole("button", { name: "Gözat: Kaynak klasör" }));
+    await screen.findByDisplayValue("/demo/source");
+    fireEvent.change(screen.getByLabelText("Yeni ön ayar adı"), { target: { value: "Site A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ön ayarı kaydet" }));
+    await screen.findByRole("option", { name: "Site A" });
+    expect(presets[0].values).toMatchObject({ source: path("source"), scan_mode: "multi_rfi" });
 
-    cleanup();
-    resetBridgeForTests();
-    call.mockClear();
-
-    render(<App />);
-    await signIn();
-    fireEvent.click(
-      screen.getByRole("button", { name: /Birden fazla dosya yazdır/ }),
-    );
-    await waitFor(() =>
-      expect(
-        call.mock.calls.filter(([method]) => method === "settings/presets"),
-      ).toHaveLength(1),
-    );
+    fireEvent.change(screen.getByLabelText("Kayıtlı ön ayar"), { target: { value: "b" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ön ayarı uygula" }));
+    expect(await screen.findByDisplayValue("/demo/b-out")).toBeVisible();
+    expect(screen.queryByDisplayValue("/demo/source")).toBeNull();
+    expect(screen.getByText(/artık bulunamıyor.*Kaynak klasör/)).toBeVisible();
   });
 
   it("operation presets apply scalar values while preserving files exactly", async () => {

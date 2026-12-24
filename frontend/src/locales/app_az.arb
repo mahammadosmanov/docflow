@@ -1576,5 +1576,8 @@
   "palette.title": "Sürətli axtarış",
   "palette.placeholder": "Əməliyyat, səhifə, şablon və ya ayar axtar…",
   "palette.empty": "Uyğun nəticə yoxdur.",
-  "palette.pages": "Səhifələr"
+  "palette.pages": "Səhifələr",
+  "preset.unavailable": "Yadda saxlanan bu sahələr artıq tapılmır, yenidən seçin: {names}",
+  "preset.applied": "{name} tətbiq edildi. Önizləyib təsdiqləmədən heç bir fayl dəyişmir.",
+  "preset.emptyFolders": "Qovluqları və ayarları adla saxlayıb bir kliklə geri qaytarın."
 }

@@ -229,18 +229,8 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
     gap: 14px;
   }
-  .sheet-count-grid,
-  .preset-toolbar-row,
-  .preset-toolbar-row.preset-save-row {
+  .sheet-count-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .preset-select,
-  .preset-name,
-  .preset-save-row .button {
-    grid-column: 1 / -1;
-  }
-  .preset-toolbar-row .button {
-    width: 100%;
   }
   .admin-row {
     flex-wrap: wrap;

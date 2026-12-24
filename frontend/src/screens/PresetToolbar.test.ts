@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { makeStrings } from "../i18n";
 import type { OperationDef } from "../types";
-import { presetCapableValues, presetCommandError } from "./PresetToolbar";
+import { presetCapableValues, presetCommandError, profileFormValues } from "./PresetToolbar";
 
 const operation = {
   id: "test.op",
+  supportsPresets: true,
   schema: [
     { name: "copies", kind: "int" },
     { name: "duplex", kind: "bool" },
@@ -35,6 +36,24 @@ describe("presetCapableValues", () => {
 
   it("ignores values that the schema does not describe", () => {
     expect(presetCapableValues(operation, { unknown: 1 })).toEqual({});
+  });
+});
+
+describe("operation profiles", () => {
+  const profile = { ...operation, supportsPresets: false } as OperationDef;
+  const folder = { selectionId: "a", displayPath: "/site-a", name: "site-a" };
+
+  it("keep the folder but never secrets or task-local values", () => {
+    expect(
+      presetCapableValues(profile, { source: folder, copies: 2, secret_token: "x", transient: true }),
+    ).toEqual({ source: folder, copies: 2 });
+    expect(presetCapableValues(profile, { source: null, copies: 2 })).toEqual({ copies: 2 });
+  });
+
+  it("clear a folder the profile no longer has", () => {
+    expect(
+      profileFormValues(profile, { id: "1", name: "A", values: { copies: 2 }, unavailable: ["source"] }),
+    ).toEqual({ source: null, copies: 2 });
   });
 });
 

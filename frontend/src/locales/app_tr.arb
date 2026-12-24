@@ -1576,5 +1576,8 @@
   "palette.title": "Hızlı arama",
   "palette.placeholder": "İşlem, sayfa, şablon veya ayar ara…",
   "palette.empty": "Eşleşen sonuç yok.",
-  "palette.pages": "Sayfalar"
+  "palette.pages": "Sayfalar",
+  "preset.unavailable": "Ön ayardaki şu alanlar artık bulunamıyor, yeniden seçin: {names}",
+  "preset.applied": "{name} uygulandı. Önizleyip onaylamadan hiçbir dosya değişmez.",
+  "preset.emptyFolders": "Klasörleri ve ayarları bir adla kaydedip tek tıkla geri getirin."
 }

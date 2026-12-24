@@ -421,18 +421,22 @@ impl NativeBackend {
                 encode(
                     self.settings
                         .presets_for(&operation)
-                        .map_err(preset_store_error)?,
+                        .map_err(preset_store_error)?
+                        .into_iter()
+                        .map(|preset| self.present_preset(&operation, preset))
+                        .collect::<Result<Vec<_>, _>>()?,
                 )
             }
             BackendMethod::SettingsSavePreset => {
                 let request: SavePresetParams = decode(params)?;
                 validate_operation_id(&request.op_id)?;
                 let operation = self.preset_operation(&request.op_id)?;
-                encode(
-                    self.settings
-                        .save_preset(&operation, &request.name, request.values, request.replace)
-                        .map_err(preset_store_error)?,
-                )
+                let values = self.materialize_preset_values(&operation, request.values)?;
+                let preset = self
+                    .settings
+                    .save_preset(&operation, &request.name, values, request.replace)
+                    .map_err(preset_store_error)?;
+                encode(self.present_preset(&operation, preset)?)
             }
             BackendMethod::SettingsDeletePreset => {
                 let request: DeletePresetParams = decode(params)?;

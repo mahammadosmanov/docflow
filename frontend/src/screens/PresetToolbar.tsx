@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   Button,
+  IconButton,
 } from "../components/ui";
 import {
   type Strings,
@@ -46,13 +47,42 @@ export function presetCapableValues(
           param.remember !== false &&
           (param.kind === "bool" ||
             param.kind === "choice" ||
-            param.kind === "int"),
+            param.kind === "int" ||
+            (!operation.supportsPresets && isPathParam(param))),
       )
       .map((param) => param.name),
   );
   return Object.fromEntries(
-    Object.entries(values).filter(([name]) => allowed.has(name)),
+    Object.entries(values).filter(
+      ([name, value]) => allowed.has(name) && value !== null && value !== undefined,
+    ),
   );
+}
+
+const isPathParam = (param: OperationDef["schema"][number]) =>
+  param.kind === "folder" || param.kind === "file";
+
+export const hasProfileValues = (operation: OperationDef) =>
+  operation.supportsPresets ||
+  operation.schema.some((param) => param.remember !== false && isPathParam(param));
+
+/**
+ * Form values for a profile. A folder the profile does not hold is cleared, so the
+ * previous site's folder can never stay behind under the new profile's name.
+ */
+export function profileFormValues(
+  operation: OperationDef,
+  preset: OperationPreset,
+): Record<string, unknown> {
+  const cleared = operation.supportsPresets
+    ? []
+    : operation.schema
+        .filter((param) => param.remember !== false && isPathParam(param))
+        .map((param) => [param.name, null]);
+  return {
+    ...Object.fromEntries(cleared),
+    ...presetCapableValues(operation, preset.values),
+  };
 }
 
 export function presetCommandError(error: unknown, s: Strings): string {
@@ -99,17 +129,32 @@ export function PresetToolbar({
   }, [bridge, onError, operation.id, s]);
 
   useEffect(() => {
-    if (!operation.supportsPresets) return;
     void loadPresets();
-  }, [loadPresets, operation.supportsPresets]);
+  }, [loadPresets]);
 
   const selected = presets.find((preset) => preset.id === selectedId);
-  const applyPreset = () => {
-    if (!selected) return;
-    onApply({
-      ...selected,
-      values: presetCapableValues(operation, selected.values),
-    });
+  const applyPreset = async () => {
+    if (!selected || busy) return;
+    setStatus("");
+    onError("");
+    let preset: OperationPreset | undefined = selected;
+    if (!operation.supportsPresets) {
+      // Folder selections expire, so take fresh ones at the moment of use.
+      setBusy(true);
+      const next = await loadPresets();
+      setBusy(false);
+      preset = next?.find((item) => item.id === selected.id);
+      if (!preset) return;
+    }
+    onApply({ ...preset, values: profileFormValues(operation, preset) });
+    const missing = operation.schema
+      .filter((param) => preset.unavailable?.includes(param.name))
+      .map((param) => s.t(param.labelKey));
+    if (missing.length > 0) {
+      onError(s.t("preset.unavailable", { names: missing.join(", ") }));
+    } else if (!operation.supportsPresets) {
+      setStatus(s.t("preset.applied", { name: preset.name }));
+    }
   };
   const savePreset = async () => {
     const trimmedName = name.trim();
@@ -182,67 +227,68 @@ export function PresetToolbar({
   };
 
   return (
-    <section className="preset-toolbar" aria-labelledby="preset-title">
-      <div className="preset-toolbar-heading">
-        <h3 id="preset-title">{s.t("preset.title")}</h3>
+    <details
+      className="preset-toolbar"
+      open={operation.supportsPresets || presets.length > 0}
+    >
+      <summary className="preset-toolbar-heading">
+        <h3>{s.t("preset.title")}</h3>
         {!loading && presets.length === 0 && (
-          <small>{s.t("preset.empty")}</small>
+          <small>
+            {s.t(operation.supportsPresets ? "preset.empty" : "preset.emptyFolders")}
+          </small>
         )}
-      </div>
+      </summary>
       <div className="preset-toolbar-row">
-        <label className="field preset-select">
-          <span>{s.t("preset.select")}</span>
-          <select
-            value={selectedId}
-            disabled={loading || busy}
-            onChange={(event) => setSelectedId(event.target.value)}
-          >
-            <option value="">{s.t("preset.select.placeholder")}</option>
-            {presets.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <select
+          aria-label={s.t("preset.select")}
+          value={selectedId}
+          disabled={loading || busy}
+          onChange={(event) => setSelectedId(event.target.value)}
+        >
+          <option value="">{s.t("preset.select.placeholder")}</option>
+          {presets.map((preset) => (
+            <option key={preset.id} value={preset.id}>
+              {preset.name}
+            </option>
+          ))}
+        </select>
         <Button
-          type="button"
           variant="secondary"
           disabled={!selected || busy}
-          onClick={applyPreset}
+          onClick={() => void applyPreset()}
         >
           {s.t("preset.apply")}
         </Button>
-        <Button
-          type="button"
-          variant="danger"
-          icon={<Trash2 />}
+        <IconButton
+          label={s.t("preset.delete")}
           disabled={!selected || busy}
-          onClick={deletePreset}
+          onClick={() => void deletePreset()}
         >
-          {s.t("preset.delete")}
-        </Button>
-      </div>
-      <div className="preset-toolbar-row preset-save-row">
-        <label className="field preset-name">
-          <span>{s.t("preset.name")}</span>
-          <input
-            type="text"
-            value={name}
-            disabled={busy}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <Button
-          type="button"
-          icon={busy ? <LoaderCircle className="spin" /> : <Save />}
+          <Trash2 />
+        </IconButton>
+        <input
+          type="text"
+          aria-label={s.t("preset.name")}
+          placeholder={s.t("preset.name")}
+          value={name}
+          disabled={busy}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.ctrlKey || event.metaKey) return;
+            event.preventDefault();
+            void savePreset();
+          }}
+        />
+        <IconButton
+          label={s.t("preset.save")}
           disabled={!name.trim() || busy}
-          onClick={savePreset}
+          onClick={() => void savePreset()}
         >
-          {s.t("preset.save")}
-        </Button>
+          {busy ? <LoaderCircle className="spin" /> : <Save />}
+        </IconButton>
       </div>
       {status && <small role="status">{status}</small>}
-    </section>
+    </details>
   );
 }

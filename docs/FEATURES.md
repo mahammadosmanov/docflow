@@ -94,6 +94,9 @@ For one run only, use the exceptions field on the form instead (ADR 0059).
 - Batch Print always starts without old files or silently restored settings. One
   explicit action can restore the last previewed printer/paper/layout/queue
   settings, while named presets remain available for reusable procedures.
+- Every operation with a remembered folder or workbook can save its folders and
+  settings as a named preset (ADR 0065). Applying one only fills the form.
+  Folders that no longer exist are reported and must be chosen again.
 - Batch Print's RFI finder accepts canonical codes, `CIV-1319` discipline-number
   inputs, and one-to-four-digit numbers, which are padded to four digits. It
   searches the selected RFI System read-only, identifies only exact full-code

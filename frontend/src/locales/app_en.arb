@@ -1604,5 +1604,8 @@
   "palette.title": "Quick search",
   "palette.placeholder": "Search operations, pages, templates or settings…",
   "palette.empty": "No matching results.",
-  "palette.pages": "Pages"
+  "palette.pages": "Pages",
+  "preset.unavailable": "These saved fields are no longer available. Choose them again: {names}",
+  "preset.applied": "{name} applied. No file changes until you preview and approve.",
+  "preset.emptyFolders": "Save folders and settings under a name and bring them back in one click."
 }

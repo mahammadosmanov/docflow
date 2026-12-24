@@ -522,7 +522,7 @@ describe("DocFlow shell: sign-in, navigation, recovery and forms", () => {
       screen.queryByText("Gemini API anahtarı (yalnız Gemini için)"),
     ).toBeNull();
 
-    fireEvent.change(screen.getByRole("combobox"), {
+    fireEvent.change(screen.getByRole("combobox", { name: /Mail çıkarma yöntemi/ }), {
       target: { value: "gemini" },
     });
     expect(

@@ -39,6 +39,7 @@ import {
   parseRfiInputs,
 } from "../helpers";
 import {
+  hasProfileValues,
   PresetToolbar,
 } from "./PresetToolbar";
 import {
@@ -345,7 +346,7 @@ export function OperationScreen({
                     <p>{s.t(operation.descriptionKey)}</p>
                   </div>
                 </div>
-                {operation.supportsPresets && (
+                {hasProfileValues(operation) && (
                   <PresetToolbar
                     bridge={bridge}
                     operation={operation}
