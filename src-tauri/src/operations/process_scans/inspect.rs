@@ -58,12 +58,14 @@ pub(super) fn discover_pdfs(source: &Path) -> Result<Vec<PathBuf>, BackendError>
     Ok(pdfs)
 }
 
-pub(super) fn inspect_pdfs<P>(
+pub(super) fn inspect_pdfs<P, C>(
     pdfs: &[PathBuf],
     progress: &mut P,
+    cancelled: &mut C,
 ) -> Result<(usize, PdfInspections), BackendError>
 where
     P: FnMut(ProgressEvent),
+    C: FnMut() -> bool,
 {
     let mut completed = 0_u64;
     let (workers, results) = bounded_map_stream(
@@ -77,10 +79,10 @@ where
                 total: pdfs.len() as u64,
                 subject: display_name(&pdfs[index]),
             });
-            Ok(())
+            stop_when(cancelled())
         },
     )
-    .map_err(BackendError::request_failed)?;
+    .map_err(stream_error)?;
     let inspections = pdfs
         .iter()
         .cloned()
@@ -98,17 +100,19 @@ type OrientationDetections = BTreeMap<
     Result<crate::operations::pdf_orientation::OrientationDetection, String>,
 >;
 
-pub(super) fn detect_orientations<A, P>(
+pub(super) fn detect_orientations<A, P, C>(
     ocr: &A,
     tasks: &[(PathBuf, usize)],
     progress: &mut P,
+    cancelled: &mut C,
 ) -> Result<(usize, OrientationDetections), BackendError>
 where
     A: OcrAdapter,
     P: FnMut(ProgressEvent),
+    C: FnMut() -> bool,
 {
     let mut completed = 0_u64;
-    let (workers, results) = bounded_map_stream(
+    let (workers, results) = bounded_ocr_stream(
         tasks,
         |(pdf, page)| ocr.detect_orientation(pdf, *page),
         |index, _| {
@@ -120,9 +124,9 @@ where
                 total: tasks.len() as u64,
                 subject: format!("{} — #{}", display_name(pdf), page + 1),
             });
-            Ok(())
+            stop_when(cancelled())
         },
     )
-    .map_err(BackendError::request_failed)?;
+    .map_err(stream_error)?;
     Ok((workers, tasks.iter().cloned().zip(results).collect()))
 }

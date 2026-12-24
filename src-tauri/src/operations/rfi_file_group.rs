@@ -14,7 +14,7 @@ use crate::{
     contracts::{JsonObject, Plan, ProgressEvent, Step, StepKind, Warning},
     errors::BackendError,
     operations::process_scans::{OcrAdapter, OcrFailure},
-    parallel::bounded_map_stream,
+    parallel::{bounded_map_stream, stop_when, stream_error},
     pdf,
     rfi_code::{RfiMethod, exact_codes as shared_exact_codes, normalize_candidate_number},
 };
@@ -89,10 +89,10 @@ where
                 total,
                 subject: files[index].to_string_lossy().into_owned(),
             });
-            Ok(())
+            stop_when(cancelled())
         },
     )
-    .map_err(BackendError::request_failed)?;
+    .map_err(stream_error)?;
     if cancelled() {
         return Err(BackendError::cancelled());
     }

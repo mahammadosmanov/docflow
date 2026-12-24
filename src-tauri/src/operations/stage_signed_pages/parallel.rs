@@ -28,10 +28,10 @@ where
                 total: pdfs.len() as u64,
                 subject: display_name(&pdfs[index]),
             });
-            Ok(())
+            stop_when(cancelled())
         },
     )
-    .map_err(BackendError::request_failed)?;
+    .map_err(stream_error)?;
     let mut tasks = Vec::new();
     for (pdf, inspection) in pdfs.iter().zip(inspections) {
         if let Ok(facts) = inspection
@@ -46,7 +46,7 @@ where
         }
     }
     let mut completed = 0_u64;
-    let (worker_count, results) = bounded_map_stream(
+    let (worker_count, results) = bounded_ocr_stream(
         &tasks,
         |(pdf, page_index)| ocr.read_identity_page(pdf, *page_index),
         |index, _| {
@@ -58,10 +58,10 @@ where
                 total: tasks.len() as u64,
                 subject: candidate_display(pdf, *page_index),
             });
-            Ok(())
+            stop_when(cancelled())
         },
     )
-    .map_err(BackendError::request_failed)?;
+    .map_err(stream_error)?;
     if cancelled() {
         return Err(BackendError::cancelled());
     }

@@ -220,7 +220,7 @@ where
         }
     }
     let (inspection_workers, inspections) = if ocr.supports_page_scan() {
-        inspect_pdfs(pdfs, &mut progress)?
+        inspect_pdfs(pdfs, &mut progress, &mut cancelled)?
     } else {
         (0, BTreeMap::new())
     };
@@ -229,7 +229,7 @@ where
         && params.correct_orientation
         && ocr.supports_orientation()
     {
-        detect_orientations(ocr, &tasks, &mut progress)?
+        detect_orientations(ocr, &tasks, &mut progress, &mut cancelled)?
     } else {
         (0, BTreeMap::new())
     };
@@ -239,7 +239,7 @@ where
     let (ocr_workers, results) = if tasks.is_empty() {
         (0, Vec::new())
     } else {
-        bounded_map_stream(
+        bounded_ocr_stream(
             &tasks,
             |(pdf, page)| {
                 if fast_cover_mode {
@@ -257,10 +257,10 @@ where
                     total: tasks.len() as u64,
                     subject: format!("{} — #{}", display_name(pdf), page + 1),
                 });
-                Ok(())
+                stop_when(cancelled())
             },
         )
-        .map_err(BackendError::request_failed)?
+        .map_err(stream_error)?
     };
     let ocr_duration = ocr_started.elapsed();
     if cancelled() {

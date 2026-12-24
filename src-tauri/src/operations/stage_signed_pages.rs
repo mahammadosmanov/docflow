@@ -13,7 +13,7 @@ use crate::{
     naming::display_name,
     ocr::render_page_thumbnail_data_url,
     operations::process_scans::{OcrAdapter, OcrFailure},
-    parallel::{bounded_map, bounded_map_stream},
+    parallel::{bounded_map, bounded_map_stream, bounded_ocr_stream, stop_when, stream_error},
     pdf::{PdfInspection, inspect},
     pdf_publish::{same_file_identity, temporary_pdf_name_matches},
     rfi_code::{PREFIX, RfiMatch, RfiMethod, normalize_candidate_number, normalize_full_code},

@@ -2882,6 +2882,58 @@ fn a_broken_ocr_install_fails_closed_and_preview_cancellation_is_inert() {
     assert!(std::fs::read_dir(&destination).unwrap().next().is_none());
 }
 
+struct SlowParallelOcr(AtomicUsize);
+
+impl OcrAdapter for SlowParallelOcr {
+    fn read(&self, path: &std::path::Path) -> Result<OcrRead, OcrFailure> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        ParallelFixtureOcr.read(path)
+    }
+
+    fn supports_parallel_analysis(&self) -> bool {
+        true
+    }
+
+    fn diagnostics(&self) -> String {
+        "slow-parallel-fixture".to_string()
+    }
+}
+
+#[test]
+fn cancelling_a_parallel_scan_does_not_ocr_the_remaining_files() {
+    let fixture = tempfile::TempDir::new().unwrap();
+    let source = fixture.path().join("source");
+    let destination = fixture.path().join("destination");
+    std::fs::create_dir_all(&source).unwrap();
+    std::fs::create_dir_all(&destination).unwrap();
+    for index in 0..100 {
+        std::fs::write(source.join(format!("scan-{index:03}.pdf")), b"PDF").unwrap();
+    }
+    let ocr = SlowParallelOcr(AtomicUsize::new(0));
+    let cancelled = std::cell::Cell::new(false);
+    let error = preview_fast_covers(
+        &ProcessScansParams {
+            source: source.clone(),
+            destination: destination.clone(),
+            organize_into_rfi_folders: true,
+            keep_original: true,
+            scan_mode: Default::default(),
+            correct_orientation: false,
+            trash_root: None,
+        },
+        &ocr,
+        |event| cancelled.set(cancelled.get() || event.phase == "scan_ocr"),
+        || cancelled.get(),
+    )
+    .unwrap_err();
+
+    assert_eq!(error.code, "operation_cancelled");
+    let read = ocr.0.load(Ordering::SeqCst);
+    assert!(read < 50, "{read} of 100 files were read after cancelling");
+    assert!(std::fs::read_dir(&destination).unwrap().next().is_none());
+}
+
 #[test]
 fn flat_copy_mode_preserves_the_source_and_uses_the_exact_legacy_filename() {
     let fixture = tempfile::TempDir::new().unwrap();

@@ -5,6 +5,16 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.11.0 - 2026-12-22
+
+### Changed
+
+- Read scan pages with up to eight OCR workers when the computer has enough processors and memory. Folder and OneDrive reading keeps the four-worker limit.
+
+### Fixed
+
+- Stop a cancelled preview after the pages already in progress. Fast RFI Scan, signed-page staging, page rotation and file grouping no longer read all remaining files first.
+
 ## 2.10.2 - 2026-12-22
 
 ### Fixed

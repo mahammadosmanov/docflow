@@ -12,7 +12,7 @@ use crate::{
     contracts::{JsonObject, Plan, ProgressEvent, Step, StepKind, Warning},
     errors::BackendError,
     fs_ops::file_sha256,
-    parallel::{bounded_map, bounded_map_stream, worker_count},
+    parallel::{bounded_map, bounded_ocr_stream, stop_when, stream_error, worker_count},
     pdf::{PdfError, PdfInspection, inspect},
     scan_index::{FileFingerprint, ScanIndex, ScanIndexStats},
 };
@@ -377,7 +377,7 @@ where
         initial_hashes: &initial_hashes,
         task_rotations: &task_rotations,
     };
-    let (worker_count, results) = bounded_map_stream(
+    let (worker_count, results) = bounded_ocr_stream(
         &tasks,
         |task| detector.detect_page(&task.path, task.page_index),
         |index, result| {
@@ -412,10 +412,11 @@ where
                     stats.analyzed += 1;
                 }
             }
-            Ok(())
+            // The finished page is already checkpointed, so a rerun resumes from here.
+            stop_when(cancelled())
         },
     )
-    .map_err(BackendError::request_failed)?;
+    .map_err(stream_error)?;
 
     for (task, result) in tasks.iter().cloned().zip(results) {
         by_file

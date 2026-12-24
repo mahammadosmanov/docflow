@@ -12,7 +12,7 @@ use crate::{
     contracts::{JsonObject, Plan, ProgressEvent, Step, StepKind, Warning},
     errors::BackendError,
     naming::{display_name, flat_target_for, folder_for, target_for},
-    parallel::bounded_map_stream,
+    parallel::{bounded_map_stream, bounded_ocr_stream, stop_when, stream_error},
     rfi_code::{RfiMatch, RfiMethod},
 };
 
