@@ -3,7 +3,12 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const dirs = ["frontend/src/styles", "frontend/src/components"];
+const dirs = [
+  "frontend/src/styles",
+  "frontend/src/components",
+  "frontend/src/plan",
+  "frontend/src/screens",
+];
 const cssFiles = dirs.flatMap((dir) =>
   readdirSync(resolve(process.cwd(), dir))
     .filter((name) => name.endsWith(".css"))
@@ -26,6 +31,10 @@ describe("type scale floor", () => {
 });
 
 describe("style tokens", () => {
+  it("takes every font size from the type scale", () => {
+    expect(hitsFor(/font-size:(?!\s*(var\(--text-(xs|sm|md|base|lg|xl|2xl)\)|inherit))/)).toEqual([]);
+  });
+
   it("uses the radius scale instead of 4-14px literals", () => {
     expect(hitsFor(/border-radius:\s*([4-9]|1[0-4])px\s*;/)).toEqual([]);
   });

@@ -1,5 +1,5 @@
-/* Design tokens first, then component layers in cascade order. Keep this order:
-   later files intentionally override earlier ones. */
+/* Design tokens first, then one file per component area. Later files may refine
+   earlier ones, so keep this order. Change a component in its own file. */
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/shell.css";
@@ -11,4 +11,5 @@
 @import "./styles/results-admin.css";
 @import "./styles/settings.css";
 @import "./styles/app-frame.css";
-@import "./styles/layout-refresh.css";
+@import "./styles/overrides.css";
+@import "./styles/templates.css";

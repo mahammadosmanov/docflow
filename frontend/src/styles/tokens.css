@@ -21,8 +21,14 @@
   --radius-lg: 12px;
   --focus-ring: 2px solid var(--text);
   --focus-offset: 2px;
+  /* The whole type scale. styleTokens.test.ts rejects literal font sizes. */
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.2rem;
+  --text-2xl: 1.7rem;
   --space: 1;
   --control-height: 44px;
   --row-height: 48px;
@@ -34,7 +40,6 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
-
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #181A19;
@@ -53,7 +58,6 @@
   --success: #F4F5F3;
   --accent: #F4F5F3;
 }
-
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     color-scheme: dark;
@@ -74,23 +78,18 @@
     --accent: #F4F5F3;
   }
 }
-
-:root[data-theme="dark"] .feature-card,
 :root[data-theme="dark"] .content-card,
 :root[data-theme="dark"] .settings-group,
 :root[data-theme="dark"] .editor-card {
   border: 1px solid var(--line);
 }
-
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .feature-card,
   :root[data-theme="system"] .content-card,
   :root[data-theme="system"] .settings-group,
   :root[data-theme="system"] .editor-card {
     border: 1px solid var(--line);
   }
 }
-
 :root[data-font="sans"] {
   font-family: Arial, Helvetica, sans-serif;
 }
@@ -107,8 +106,8 @@
   --row-height-compact: 32px;
   --header-height: 48px;
 }
-/* Touch targets stay at 44px even in the compact layout. */
 @media (pointer: coarse) {
+  /* Touch targets stay at 44px even in the compact layout. */
   :root[data-compact="true"] {
     --control-height: 44px;
     --row-height: 48px;

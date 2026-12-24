@@ -2,7 +2,6 @@
   box-sizing: border-box;
 }
 html,
-body,
 #root {
   width: 100%;
   height: 100%;
@@ -11,39 +10,57 @@ body,
   margin: 0;
 }
 body {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
 }
-button,
+button {
+  font: inherit;
+  color: inherit;
+}
 input,
-select,
 textarea {
   font: inherit;
 }
-button {
-  color: inherit;
+select {
+  font: inherit;
+  min-width: 0;
+  flex: 1;
+  padding: 0 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  outline: 0;
+  min-height: var(--control-height);
+  height: auto;
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
 }
 svg {
   width: 1.1rem;
   height: 1.1rem;
   stroke-width: 1.8;
 }
-h1,
-h2,
-p {
-  margin-top: 0;
-}
 h1 {
+  margin-top: 0;
   margin-bottom: 0.35rem;
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   letter-spacing: -0.045em;
   line-height: 1.15;
 }
 h2 {
+  margin-top: 0;
   margin-bottom: 0.25rem;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   letter-spacing: -0.015em;
+}
+p {
+  margin-top: 0;
 }
 .muted {
   color: var(--muted);
@@ -66,7 +83,6 @@ h2 {
     animation: none;
   }
   .operation-card,
-  .feature-card,
   .category-chip,
   .switch,
   .switch span {
@@ -77,4 +93,41 @@ h2 {
   to {
     transform: rotate(360deg);
   }
+}
+.operation-row > .operation-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--row-height);
+  padding: calc(6px * var(--space)) 12px;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+}
+.operation-card:hover {
+  transform: none;
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.operation-card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+@media (pointer: coarse) {
+  .switch {
+    position: relative;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+  }
+}
+.template-editor-section > p.muted {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.cell-copy > .muted {
+  overflow-wrap: anywhere;
 }

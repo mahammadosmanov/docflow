@@ -28,7 +28,7 @@
 }
 .rfi-dashboard h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-lg);
 }
 .rfi-dashboard dl {
   display: grid;

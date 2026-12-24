@@ -5,6 +5,13 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.12.1 - 2026-12-22
+
+### Changed
+
+- Use one seven-step type scale on every screen, so all text follows the text size setting.
+- Keep each component's styles in its own file and remove unused and duplicate rules.
+
 ## 2.12.0 - 2026-12-22
 
 ### Added
