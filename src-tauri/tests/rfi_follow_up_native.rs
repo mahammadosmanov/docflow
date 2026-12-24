@@ -6375,6 +6375,46 @@ fn civ_proctor_target(areas: &[&str]) -> Cursor<Vec<u8>> {
 }
 
 #[test]
+fn full_sync_excludes_every_civ_itp_3_and_6_item_but_no_neighbouring_itp() {
+    let record = |row, suffix: &str, itp: &str, item: &str| {
+        full_schema_record_with_status(row, suffix, itp, item, "AREA-1", "Completed", "")
+    };
+    let source = full_schema_source([
+        record(10, "2001", "AZE-SUN-INT-QMS-ITP-CIV-0003", "CIV-3.1.7"),
+        record(11, "2002", "AZE˗SUN˗INT˗QMS˗ITP˗CIV˗0003", "CIV-3.2.2.4"),
+        record(12, "2003", "AZE-SUN-INT-QMS-ITP-CIV-0003_B", "CIV-3.9.9"),
+        record(13, "2004", "AZE-SUN-INT-QMS-ITP-CIV-0003-A", ""),
+        record(14, "2005", "AZE-SUN-INT-QMS-ITP-CIV-0006", "CIV-6.9.9"),
+        record(15, "2006", "AZE-SUN-INT-QMS-ITP-CIV-0008", "CIV-8.1.1"),
+        record(16, "2007", "AZE-SUN-INT-QMS-ITP-CIV-00031", "CIV-3.1.7"),
+        record(
+            17,
+            "2008",
+            "AZE-SUN-INT-QMS-ITP-CIV-0002 / AZE-SUN-INT-QMS-ITP-CIV-0003",
+            "CIV-3.1.7",
+        ),
+    ]);
+    let target = package(&[(
+        "CIV",
+        None,
+        worksheet(
+            [row(1, [inline("C1", "RFI No."), inline("D1", "STATUS")])],
+            &[],
+        ),
+    )]);
+
+    let review = classify(source, target).unwrap();
+    let mut shown = review["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["rfiNo"].as_str().unwrap().to_string())
+        .collect::<Vec<_>>();
+    shown.sort();
+    assert_eq!(shown, ["CIV-2006", "CIV-2007", "CIV-2008"], "{review}");
+}
+
+#[test]
 fn full_sync_excludes_the_culvert_itp_from_follow_up() {
     let source = full_schema_source([full_schema_record_with_status(
         10,

@@ -72,9 +72,19 @@ pub(in crate::rfi_follow_up) fn intended_lifecycle_route(
     }
 }
 
+/// CIV ITP-3 (culvert) and ITP-6 stay outside Follow Up with every item and revision
+/// suffix such as `0003_A` (ADR 0066). A cell naming several ITPs is not decided here.
+fn is_excluded_civ_itp(itp: &str) -> bool {
+    static EXCLUDED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"ITP-CIV-(?:0003|0006)(?:[_-]?[A-Z][0-9]{0,2})?\z")
+            .expect("static regex is valid")
+    });
+    let normalized = normalize_code_text(itp);
+    normalized.matches("ITP-").count() == 1 && EXCLUDED.is_match(&normalized)
+}
+
 pub(in crate::rfi_follow_up) fn is_confirmed_follow_up_exclusion(record: &SourceRecord) -> bool {
-    // Culvert ITP: Follow Up has no culvert sheet or columns.
-    if normalize_code_text(&record.itp).ends_with("ITP-CIV-0003_A") {
+    if is_excluded_civ_itp(&record.itp) {
         return true;
     }
     let Some((discipline, itp)) = itp_identity(&record.itp) else {
@@ -93,11 +103,6 @@ pub(in crate::rfi_follow_up) fn is_confirmed_follow_up_exclusion(record: &Source
                 "CIV",
                 "0005",
                 "5.1.4" | "5.1.5" | "5.1.9" | "5.3.4" | "5.3.5"
-            )
-            | (
-                "CIV",
-                "0006",
-                "6.1.8" | "6.2.1" | "6.2.2" | "6.2.3" | "6.2.4" | "6.2.5" | "6.2.9"
             )
             | ("CIV", "0007", "7.1.5" | "7.2.3" | "7.2.4" | "7.3.9")
             | ("MEC", "0001", "1.1.4" | "1.2.5")

@@ -5,6 +5,12 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.13.1 - 2026-12-22
+
+### Fixed
+
+- Keep every CIV ITP-3 and ITP-6 RFI outside Follow Up Sync. Previously only `CIV-0003_A` and seven ITP-6 items were excluded, so other ITP-3 RFIs were listed as entries that could not be synced. An RFI of these ITPs already in Follow Up is proposed for removal in Preview.
+
 ## 2.13.0 - 2026-12-22
 
 ### Added

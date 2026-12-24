@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.13.0",
+  "currentVersion": "2.13.1",
   "releases": [
+    {
+      "version": "2.13.1",
+      "tag": "v2.13.1",
+      "date": "2026-12-22",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Keep all CIV ITP-3 and ITP-6 RFIs outside Follow Up Sync"
+    },
     {
       "version": "2.13.0",
       "tag": "v2.13.0",
       "date": "2026-12-22",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Named presets that keep folders and settings for every file operation"
     },
     {

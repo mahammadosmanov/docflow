@@ -274,6 +274,8 @@ Scope decisions take precedence over missing-route diagnostics. The confirmed
 exclusions in [ADR 0035](adr/0035-intentional-follow-up-scope-exclusions.md)
 and the unlisted ELE pairs in [ADR 0051](adr/0051-ele-follow-up-sync-existing-entries.md)
 are deliberately outside Follow Up; they are not missing mappings to add.
+All items of CIV ITP-3 (`CIV-0003`, including suffixes such as `_A`) and ITP-6
+(`CIV-0006`) are excluded for now ([ADR 0066](adr/0066-exclude-civ-itp-3-and-6.md)).
 The zero/partial-match scope is recorded in
 [ADR 0036](adr/0036-follow-up-context-scope-and-diagnostics.md); MEC
 Section/Block matching is defined by
@@ -289,7 +291,7 @@ A context-mismatched existing placement for an otherwise in-scope record is
 moved only under the ADR 0056 rule above; otherwise it remains Manual Review. The
 zero-context template-scope rule above takes precedence and leaves any existing
 placement unchanged without review or status updates. The automatic removal
-exceptions are the explicitly out-of-scope ITP/item pairs in ADR 0035, the CIV
+exceptions are the explicitly out-of-scope ITP/item pairs in ADR 0035 and ADR 0066, the CIV
 `PCS-` rule in ADR 0033, and copies the Log contradicts under ADR 0056. Ambiguous contexts or conflicting source
 status cannot authorize a shared-cell status write for that RFI or any other
 RFI represented by the same cell.
