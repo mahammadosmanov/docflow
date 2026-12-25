@@ -321,7 +321,7 @@ pub(super) fn run_tesseract(
         attempt,
         TesseractExtras {
             whitelist: Some("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-:."),
-            output_config: None,
+            word_boxes: false,
         },
     )
 }
@@ -330,8 +330,9 @@ pub(super) fn run_tesseract(
 #[derive(Clone, Copy, Default)]
 pub(super) struct TesseractExtras<'a> {
     pub(super) whitelist: Option<&'a str>,
-    /// Output config name such as `tsv`.
-    pub(super) output_config: Option<&'a str>,
+    /// Tab-separated word boxes instead of plain text. Set as a variable, because the `tsv`
+    /// config file is not part of every bundled `tessdata`.
+    pub(super) word_boxes: bool,
 }
 
 pub(super) fn run_tesseract_for_cover(
@@ -353,7 +354,7 @@ pub(super) fn run_tesseract_for_cover(
     )
 }
 
-/// Word boxes (`tsv` output) for locating the identity on a cover.
+/// Word boxes for locating the identity on a cover.
 pub(super) fn run_tesseract_tsv(
     executable: &Path,
     image: &Path,
@@ -370,7 +371,7 @@ pub(super) fn run_tesseract_tsv(
         attempt,
         TesseractExtras {
             whitelist: None,
-            output_config: Some("tsv"),
+            word_boxes: true,
         },
     )
 }
@@ -407,8 +408,8 @@ pub(super) fn run_tesseract_with_whitelist(
             .arg("-c")
             .arg(format!("tessedit_char_whitelist={whitelist}"));
     }
-    if let Some(config) = extras.output_config {
-        command.arg(config);
+    if extras.word_boxes {
+        command.arg("-c").arg("tessedit_create_tsv=1");
     }
     if let Some(tessdata) = tessdata {
         command.env("TESSDATA_PREFIX", tessdata);

@@ -122,6 +122,9 @@ export function PlanView({
       <div className="flow-scroll plan-flow-scroll">
         <PlanDisciplines plan={plan} rows={editorRows} s={s} />
         <PlanImpactSummary plan={plan} s={s} />
+        {editorRows && (isScanEditor || signedStage) && (
+          <CoverCropStrip rows={editorRows} s={s} />
+        )}
         {applyBlocked && !exceptionBusy && (
           <div role="status">
             <Notice kind="info">{exceptionMessage || s.t("prefs.followUpExceptions.previewRequired")}</Notice>
@@ -186,9 +189,6 @@ export function PlanView({
               />
             )}
             {plan.steps.length > 0 && <PlanExactEffects plan={plan} s={s} />}
-            {(isScanEditor || signedStage) && (
-              <CoverCropStrip rows={editorRows} s={s} />
-            )}
           </>
         ) : (
           <>

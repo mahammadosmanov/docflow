@@ -132,6 +132,7 @@ describe("frontend authority boundary", () => {
       "rfi.fastScan.reread.differs",
       "rfi.fastScan.reread.unavailable",
       "rfi.fastScan.coverCrops.title",
+      "rfi.fastScan.coverCrops.missing",
       "warn.rfi.fastScan.rereadDiffers",
       "rfi.fastScan.editor.updatePreview",
       "rfi.fastScan.editor.updatingPreview",

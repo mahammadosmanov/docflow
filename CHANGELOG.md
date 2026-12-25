@@ -5,6 +5,18 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.16.1 - 2026-12-25
+
+### Fixed
+
+- Show the scanned RFI No. pictures above the Preview table in Fast RFI Scan and Stage Signed RFIs. After the 2.15 and 2.16 redesign they were below the visible part of the window.
+- Name the RFIs that have no picture. Before, the section disappeared without a message.
+- Make the pictures and the second read work when the packaged OCR data has no `tsv` configuration file, as in the macOS package.
+
+### Changed
+
+- The package smoke test now requires the scanned RFI No. picture, so a Windows package without it cannot be published.
+
 ## 2.16.0 - 2026-12-25
 
 ### Added

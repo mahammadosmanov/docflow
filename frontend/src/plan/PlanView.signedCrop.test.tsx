@@ -74,5 +74,10 @@ describe("Stage signed first pages: scanned RFI No. evidence", () => {
     expect(screen.getByText("RFI No. as scanned")).toBeVisible();
     expect(screen.getByRole("img", { name: CODE })).toHaveAttribute("src", PNG);
     expect(screen.getByText("Differs — check")).toBeVisible();
+    // The evidence must come before the table, or it falls below the window.
+    expect(
+      screen.getByRole("img", { name: CODE }).compareDocumentPosition(screen.getByRole("table")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

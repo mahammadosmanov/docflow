@@ -561,6 +561,11 @@
 .cover-crop-strip > strong {
   font-size: var(--text-sm);
 }
+.cover-crop-strip > p {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
 .cover-crop-list {
   display: flex;
   flex-wrap: wrap;

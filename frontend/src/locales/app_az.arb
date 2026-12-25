@@ -114,6 +114,7 @@
   "rfi.fastScan.reread.differs": "Fərqlidir — yoxlayın",
   "rfi.fastScan.reread.unavailable": "Yoxdur",
   "rfi.fastScan.coverCrops.title": "Skan edilmiş RFI No.",
+  "rfi.fastScan.coverCrops.missing": "{count} RFI üçün nömrə kəsiyi alınmadı. Skandan yoxlayın:",
   "warn.rfi.fastScan.unmatchedChecklist": "Svay vurma yoxlama siyahısı üçün burada uyğun RFI üz səhifəsi yoxdur. Bu səhifələri yoxlayın.",
   "warn.rfi.fastScan.rereadDiffers": "RFI nömrə xanasının ikinci oxunuşu fərqlidir — skan edilmiş nömrəni yoxlayın",
   "rfi.fastScan.editor.updatePreview": "Önizləməni yenilə",

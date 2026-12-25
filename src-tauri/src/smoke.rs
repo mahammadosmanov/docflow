@@ -36,6 +36,7 @@ struct PackageSmokeReport {
     operation_millis: Option<u128>,
     ocr_code: Option<String>,
     ocr_source: Option<String>,
+    identity_crop: Option<bool>,
     applied_steps: Option<u64>,
     undone_steps: Option<u64>,
 }
@@ -95,6 +96,7 @@ fn run(skip_ocr: bool, tesseract: Option<&Path>) -> Result<PackageSmokeReport, S
         operation_millis: None,
         ocr_code: None,
         ocr_source: None,
+        identity_crop: None,
         applied_steps: None,
         undone_steps: None,
     };
@@ -192,6 +194,15 @@ fn run_ocr_operation_fixture(
     }
     report.ocr_code = Some(read.matched.code);
     report.ocr_source = Some(read.source);
+
+    // Preview shows this crop so the operator can confirm the printed RFI No.
+    let check = ocr
+        .check_cover_identity(&scan, 0)
+        .map_err(|error| format!("packaged identity crop: {error:?}"))?;
+    if check.crop_data_url.is_none() || check.reread_tail.as_deref() != Some("CIV-0064") {
+        return Err("packaged OCR did not return the scanned RFI No. crop".to_string());
+    }
+    report.identity_crop = Some(true);
 
     run_scan_operation_fixture(root, report, &ocr)
 }
@@ -373,6 +384,7 @@ mod tests {
             operation_millis: None,
             ocr_code: None,
             ocr_source: None,
+            identity_crop: None,
             applied_steps: None,
             undone_steps: None,
         };
