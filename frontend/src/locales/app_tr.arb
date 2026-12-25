@@ -1585,5 +1585,20 @@
   "home.status.hint": "Dolu kareler, imzalı belgesi olan RFI oranını gösterir.",
   "home.status.detail": "{discipline}: {signed} imzalı, {open} için imzalı belge görülmedi",
   "home.status.open": "RFI durumunu aç",
-  "home.status.bar": "Disiplinlere göre RFI dağılımı"
+  "home.status.bar": "Disiplinlere göre RFI dağılımı",
+  "scene.scans": "Taramalar",
+  "scene.files": "Dosyalar",
+  "scene.request": "Talep",
+  "scene.log": "RFI Log",
+  "scene.followUp": "Follow Up",
+  "scene.template": "Şablon",
+  "scene.documents": "Belgeler",
+  "scene.queue": "Kuyruk",
+  "scene.printed": "Basılan",
+  "scene.signed": "İmzalı",
+  "scene.archive": "Arşiv",
+  "scene.review": "İnceleme",
+  "scene.folder": "Tek klasör",
+  "scene.rfiSystem": "RFI Sistem",
+  "plan.disciplines.unnamed": "RFI numarası yok"
 }

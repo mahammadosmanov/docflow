@@ -5,6 +5,18 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.15.0 - 2026-12-25
+
+### Added
+
+- Show each operation as a small scene: where files come from, what processes them and where they go. During Apply it follows the reported progress; while reading, nothing reaches the output.
+- Show how the previewed items split by discipline, including items without an RFI number.
+
+### Changed
+
+- Put the operation form beside its scene on wide windows and show progress as a percentage with a gauge.
+- Use fewer frames in forms, previews and results.
+
 ## 2.14.0 - 2026-12-25
 
 ### Added

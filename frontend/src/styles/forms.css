@@ -24,7 +24,6 @@
 .preset-toolbar {
   margin-bottom: calc(12px * var(--space));
   padding: 10px 12px;
-  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-2);
 }
@@ -41,6 +40,7 @@
   cursor: pointer;
 }
 .preset-toolbar-heading h3 {
+  white-space: nowrap;
   margin: 0;
   font-size: var(--text-md);
 }
@@ -331,7 +331,6 @@ textarea:focus {
 }
 .button.secondary {
   background: var(--surface-2);
-  border-color: var(--line);
 }
 .button.ghost {
   color: var(--muted);

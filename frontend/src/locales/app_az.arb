@@ -1585,5 +1585,20 @@
   "home.status.hint": "Dolu kvadratlar imzalı sənədi olan RFI-ların payını göstərir.",
   "home.status.detail": "{discipline}: {signed} imzalı, {open} üçün imzalı sənəd görülmədi",
   "home.status.open": "RFI vəziyyətini aç",
-  "home.status.bar": "İxtisaslar üzrə RFI bölgüsü"
+  "home.status.bar": "İxtisaslar üzrə RFI bölgüsü",
+  "scene.scans": "Skanlar",
+  "scene.files": "Fayllar",
+  "scene.request": "Sorğu",
+  "scene.log": "RFI Log",
+  "scene.followUp": "Follow Up",
+  "scene.template": "Şablon",
+  "scene.documents": "Sənədlər",
+  "scene.queue": "Növbə",
+  "scene.printed": "Çap olunan",
+  "scene.signed": "İmzalı",
+  "scene.archive": "Arxiv",
+  "scene.review": "Yoxlama",
+  "scene.folder": "Tək qovluq",
+  "scene.rfiSystem": "RFI Sistem",
+  "plan.disciplines.unnamed": "RFI nömrəsi yoxdur"
 }

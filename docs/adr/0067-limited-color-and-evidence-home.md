@@ -21,7 +21,12 @@ design direction on 2026-12-25. It uses color for the four disciplines.
 - The snapshot lives in memory and is shared by Home and RFI status. It is
   dropped when the user changes or the app closes. No folder grant is stored,
   so the folder is chosen once per session.
-- Decorative canvases stop moving when the system asks for reduced motion.
+- Each operation has an illustration of its input, machine and output. It is
+  hidden from assistive technology. Sheets reach the output only while an
+  approved plan is applied, at the pace of its reported progress; reading never
+  shows output, and a failed or incomplete run shows no finished picture. The
+  sheets are not a count: the text beside them has the real numbers.
+- Decorative canvases and illustrations stop moving when the system asks for reduced motion.
 
 ## Consequences
 

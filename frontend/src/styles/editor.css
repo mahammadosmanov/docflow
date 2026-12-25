@@ -4,10 +4,8 @@
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 16px;
   background: var(--surface);
-  box-shadow: none;
 }
 .work-pane.editor-pane > .flow-layout {
   flex: 1 1 auto;

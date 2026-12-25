@@ -55,6 +55,7 @@ import {
   ResultView,
 } from "./ResultView";
 import { BusyStage } from "./BusyStage";
+import { OperationScene } from "./OperationScene";
 import { FollowUpExceptionsSettings } from "./FollowUpExceptionsSettings";
 import { PreviousValuesCard } from "./PreviousValuesCard";
 import { PrintQueueResumeCard } from "./PrintQueueResumeCard";
@@ -338,6 +339,7 @@ export function OperationScreen({
         {stage === "form" && (
           <div className="flow-layout">
             <div className="flow-scroll">
+              <div className="operation-setup">
               <section className="content-card">
                 <div className="card-title">
                   <SlidersHorizontal />
@@ -401,6 +403,8 @@ export function OperationScreen({
                   />
                 )}
               </section>
+              <OperationScene operationId={operation.id} values={values} mode="idle" s={s} />
+              </div>
               {operation.id === "rfi.follow_up_sync" && (
                 <FollowUpExceptionsSettings bridge={bridge} s={s} autoLoad />
               )}
@@ -437,6 +441,7 @@ export function OperationScreen({
         )}
         {stage === "previewing" && (
           <BusyStage
+            scene={<OperationScene operationId={operation.id} values={values} mode="reading" s={s} />}
             label={s.t("action.preview")}
             progress={progress}
             progressTrail={progressTrail}
@@ -475,6 +480,15 @@ export function OperationScreen({
         )}
         {stage === "applying" && (
           <BusyStage
+            scene={
+              <OperationScene
+                operationId={operation.id}
+                values={values}
+                mode="applying"
+                fraction={progress && progress.total > 0 ? progress.done / progress.total : 0}
+                s={s}
+              />
+            }
             label={s.t(pausing ? "print.pausing" : "plan.applying")}
             progress={progress}
             progressTrail={progressTrail}
@@ -493,6 +507,11 @@ export function OperationScreen({
           />
         )}
         {stage === "result" && result && (
+          <div className="run-layout">
+          {result.failed === 0 && result.meta?.resumeAvailable !== true &&
+            (result.meta?.effectState ?? "committed") === "committed" && (
+            <OperationScene operationId={operation.id} values={values} mode="done" s={s} />
+          )}
           <ResultView
             result={result}
             focusRef={stageFocusRef}
@@ -525,6 +544,7 @@ export function OperationScreen({
             onCopy={(sheet) => void copyTable(sheet)}
             onOpenDestination={destinationRevealAction(bridge, values)}
           />
+          </div>
         )}
       </div>
     </div>

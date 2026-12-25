@@ -1,5 +1,5 @@
 import { LoaderCircle, X } from "lucide-react";
-import { type ComponentProps } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 
 import { Button } from "../components/ui";
 import { ActionBar } from "../components/ActionBar";
@@ -12,6 +12,7 @@ type BusyStageProps = Pick<
   cancelling: boolean;
   cancelLabel: string;
   onCancel: () => void;
+  scene?: ReactNode;
 };
 
 /** Progress for a running preview or apply, with the one cancel action. */
@@ -23,15 +24,19 @@ export function BusyStage({
   cancelling,
   cancelLabel,
   onCancel,
+  scene,
 }: BusyStageProps) {
   return (
     <div className="flow-layout">
-      <BusyState
-        label={label}
-        progress={progress}
-        progressTrail={progressTrail}
-        s={s}
-      />
+      <div className="run-layout">
+        {scene}
+        <BusyState
+          label={label}
+          progress={progress}
+          progressTrail={progressTrail}
+          s={s}
+        />
+      </div>
       <ActionBar
         left={
           <Button

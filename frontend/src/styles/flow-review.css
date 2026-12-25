@@ -51,9 +51,13 @@
 }
 .step-indicator .current span,
 .step-indicator .done span {
+  border-color: var(--surface-3);
+  background: var(--surface-3);
+}
+.step-indicator .current span {
   color: var(--inverse-text);
-  border-color: var(--inverse);
-  background: var(--inverse);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .step-indicator small {
   font-size: var(--text-xs);
@@ -68,8 +72,7 @@
   gap: 12px;
 }
 .content-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: none;
   padding: calc(22px * var(--space)) clamp(16px, 2vw, 24px);
@@ -96,6 +99,9 @@
   margin: 0;
   gap: 14px;
   margin-bottom: calc(20px * var(--space));
+}
+.operation-setup .card-title > svg {
+  display: none;
 }
 .card-title > svg {
   margin-top: 2px;
@@ -152,8 +158,8 @@
   transition: transform 130ms ease;
 }
 .switch.on {
-  border-color: var(--inverse);
-  background: var(--inverse);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .switch.on span {
   transform: translateX(17px);
@@ -171,12 +177,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid var(--line);
   min-height: 60px;
   padding-top: 12px;
   padding-bottom: 8px;
   background: var(--bg);
-  border-top-color: var(--line-strong);
 }
 .action-bar > div {
   display: flex;
@@ -197,8 +201,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 .plan-impact-heading {
@@ -239,7 +242,6 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-2);
 }
@@ -853,4 +855,10 @@
   .action-bar .button {
     flex: 1 1 auto;
   }
+}
+.plan-disciplines {
+  flex-shrink: 0;
+}
+.plan-disciplines .pixel-bar {
+  height: calc(30px + 28px * var(--space));
 }

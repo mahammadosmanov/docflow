@@ -59,13 +59,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--panel-shadow);
+  border-top: 1px solid var(--line);
 }
-.step-row:last-child {
-  border: 0;
+.step-row:first-child {
+  border-top: 0;
 }
 .step-kind {
   width: 30px;
@@ -133,21 +130,28 @@
   height: 28px;
   margin-bottom: 16px;
 }
+.busy-percent {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
 .busy-state h2 {
   margin-bottom: 16px;
 }
 .progress {
   width: min(100%, 320px);
-  height: 5px;
+  height: 18px;
   overflow: hidden;
   background: var(--surface-3);
-  border-radius: 99px;
+  /* Twelve gauge ticks; the exact value stays in the text and ARIA values. */
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / 12 - 4px), transparent 0 calc(100% / 12));
+  mask-image: repeating-linear-gradient(90deg, #000 0 calc(100% / 12 - 4px), transparent 0 calc(100% / 12));
 }
 .progress span {
   height: 100%;
   display: block;
-  background: var(--inverse);
-  border-radius: inherit;
+  background: var(--accent);
   transition: width 180ms;
 }
 .busy-state small {
@@ -196,17 +200,17 @@
 .progress-trail li.current svg {
   animation: spin 900ms linear infinite;
 }
+.result-card:focus {
+  outline: none;
+}
 .result-card {
   min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 20px 0;
   text-align: center;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: none;
 }
 .result-icon {
   width: 60px;

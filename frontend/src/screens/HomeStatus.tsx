@@ -1,5 +1,6 @@
 import { FolderOpen } from "lucide-react";
 import { useState } from "react";
+import { DisciplineLegend } from "../components/DisciplineLegend";
 import { PixelBar } from "../components/PixelCanvas";
 import { Button } from "../components/ui";
 import type { Strings } from "../i18n";
@@ -61,15 +62,13 @@ export function HomeStatus({ evidence, s, onOpen }: {
           }))}
         />
       )}
-      <ul className="discipline-legend">
-        {groups.map((group) => (
-          <li key={group.discipline}>
-            <i className="discipline-chip" data-discipline={group.discipline} aria-hidden="true" />
-            <span>{group.discipline}</span>
-            <span className="muted">{group.signed} / {group.total}</span>
-          </li>
-        ))}
-      </ul>
+      <DisciplineLegend
+        items={groups.map((group) => ({
+          discipline: group.discipline,
+          label: group.discipline,
+          value: `${group.signed} / ${group.total}`,
+        }))}
+      />
     </section>
   );
 }

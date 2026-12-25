@@ -37,6 +37,7 @@ import {
   BatchPerformanceSummary,
   ScanIndexSummary,
 } from "./PlanSummaries";
+import { PlanDisciplines } from "./PlanDisciplines";
 import { PlanIssues } from "./PlanIssues";
 import {
   SignedStageNavigator,
@@ -119,6 +120,7 @@ export function PlanView({
   return (
     <div className="flow-layout" ref={focusRef} tabIndex={-1}>
       <div className="flow-scroll plan-flow-scroll">
+        <PlanDisciplines plan={plan} rows={editorRows} s={s} />
         <PlanImpactSummary plan={plan} s={s} />
         {applyBlocked && !exceptionBusy && (
           <div role="status">

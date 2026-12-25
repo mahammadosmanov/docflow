@@ -1,0 +1,50 @@
+.operation-scene {
+  min-width: 0;
+}
+.operation-scene svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  max-height: 62vh;
+}
+.operation-scene text {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+}
+/* The illustration needs room; the form always comes first. */
+.operation-setup > .operation-scene {
+  display: none;
+}
+@media (min-width: 1120px) {
+  .operation-setup {
+    display: grid;
+    grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .operation-setup > .operation-scene {
+    display: block;
+    position: sticky;
+    top: 24px;
+  }
+}
+.run-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  overflow: auto;
+}
+.run-layout > .operation-scene svg {
+  max-height: 32vh;
+}
+@media (min-width: 1000px) {
+  .run-layout:has(> .operation-scene) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  }
+  .run-layout > .operation-scene svg {
+    max-height: 62vh;
+  }
+}

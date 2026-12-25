@@ -22,7 +22,11 @@ export function BusyState({
     progress && progress.total > 0 ? progress.done / progress.total : 0;
   return (
     <div className="busy-state">
-      <LoaderCircle className="spin" />
+      {fraction > 0 ? (
+        <span className="busy-percent" aria-hidden="true">{Math.floor(fraction * 100)}%</span>
+      ) : (
+        <LoaderCircle className="spin" />
+      )}
       <h2>{label}</h2>
       {progress && (
         <strong className="progress-phase" role="status">

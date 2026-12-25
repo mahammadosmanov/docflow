@@ -1613,5 +1613,20 @@
   "home.status.hint": "Filled squares show the share of RFIs with a signed document.",
   "home.status.detail": "{discipline}: {signed} signed, {open} with no signed document seen",
   "home.status.open": "Open RFI status",
-  "home.status.bar": "RFIs by discipline"
+  "home.status.bar": "RFIs by discipline",
+  "scene.scans": "Scans",
+  "scene.files": "Files",
+  "scene.request": "Request",
+  "scene.log": "RFI Log",
+  "scene.followUp": "Follow Up",
+  "scene.template": "Template",
+  "scene.documents": "Documents",
+  "scene.queue": "Queue",
+  "scene.printed": "Printed",
+  "scene.signed": "Signed",
+  "scene.archive": "Archive",
+  "scene.review": "Review",
+  "scene.folder": "One folder",
+  "scene.rfiSystem": "RFI System",
+  "plan.disciplines.unnamed": "No RFI number"
 }
