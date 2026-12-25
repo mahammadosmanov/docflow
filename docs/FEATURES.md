@@ -154,7 +154,7 @@ For one run only, use the exceptions field on the form instead (ADR 0059).
   and security metadata; a collision or mismatch leaves both files untouched.
 - Optional Supabase sign-in/approval/admin and metadata-only shared history.
 - Copy-only redacted diagnostics.
-- Turkish, English, Russian, and Azerbaijani UI with light/dark monochrome themes.
+- Turkish, English, Russian, and Azerbaijani UI with light/dark themes.
 - Optional per-user Windows startup.
 - Bounded multi-core Rust analysis for Fast RFI Scan, combined signed-page OCR,
   RFI file-name/content grouping,

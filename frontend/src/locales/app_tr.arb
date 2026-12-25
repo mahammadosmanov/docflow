@@ -1579,5 +1579,11 @@
   "palette.pages": "Sayfalar",
   "preset.unavailable": "Ön ayardaki şu alanlar artık bulunamıyor, yeniden seçin: {names}",
   "preset.applied": "{name} uygulandı. Önizleyip onaylamadan hiçbir dosya değişmez.",
-  "preset.emptyFolders": "Klasörleri ve ayarları bir adla kaydedip tek tıkla geri getirin."
+  "preset.emptyFolders": "Klasörleri ve ayarları bir adla kaydedip tek tıkla geri getirin.",
+  "home.status.empty": "Kaç RFI'ın imzalı belgesi olduğunu görmek için RFI klasörünü seçin.",
+  "home.status.signed": "RFI'ın imzalı işaretli belgesi var",
+  "home.status.hint": "Dolu kareler, imzalı belgesi olan RFI oranını gösterir.",
+  "home.status.detail": "{discipline}: {signed} imzalı, {open} için imzalı belge görülmedi",
+  "home.status.open": "RFI durumunu aç",
+  "home.status.bar": "Disiplinlere göre RFI dağılımı"
 }

@@ -102,11 +102,11 @@ p {
   align-items: center;
   gap: 12px;
   border: 0;
+  background: transparent;
 }
 .operation-card:hover {
   transform: none;
-  border-color: var(--line-strong);
-  background: var(--surface-2);
+  background: transparent;
   box-shadow: none;
 }
 .operation-card:focus-visible {

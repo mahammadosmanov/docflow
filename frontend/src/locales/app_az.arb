@@ -1579,5 +1579,11 @@
   "palette.pages": "Səhifələr",
   "preset.unavailable": "Yadda saxlanan bu sahələr artıq tapılmır, yenidən seçin: {names}",
   "preset.applied": "{name} tətbiq edildi. Önizləyib təsdiqləmədən heç bir fayl dəyişmir.",
-  "preset.emptyFolders": "Qovluqları və ayarları adla saxlayıb bir kliklə geri qaytarın."
+  "preset.emptyFolders": "Qovluqları və ayarları adla saxlayıb bir kliklə geri qaytarın.",
+  "home.status.empty": "Neçə RFI-ın imzalı sənədi olduğunu görmək üçün RFI qovluğunu seçin.",
+  "home.status.signed": "RFI-ın imzalı kimi işarələnmiş sənədi var",
+  "home.status.hint": "Dolu kvadratlar imzalı sənədi olan RFI-ların payını göstərir.",
+  "home.status.detail": "{discipline}: {signed} imzalı, {open} üçün imzalı sənəd görülmədi",
+  "home.status.open": "RFI vəziyyətini aç",
+  "home.status.bar": "İxtisaslar üzrə RFI bölgüsü"
 }

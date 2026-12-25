@@ -1,10 +1,9 @@
 import { FolderOpen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button, Header } from "../components/ui";
 import type { Strings } from "../i18n";
-import type { Bridge } from "../lib/bridge";
-import { chooseFolder } from "../lib/platform";
 import type { RfiDashboardResult } from "../types";
+import type { RfiEvidenceState } from "./useRfiEvidence";
 import "./RfiDashboard.css";
 
 const stages = ["original", "signed", "mail", "supporting"] as const;
@@ -46,42 +45,21 @@ function EvidenceRow({ row, s }: { row: RfiDashboardResult["rows"][number]; s: S
   );
 }
 
-export function RfiDashboard({ bridge, s, onBack }: {
-  bridge: Bridge;
+export function RfiDashboard({ evidence, s, onBack }: {
+  evidence: RfiEvidenceState;
   s: Strings;
   onBack: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState<(RfiDashboardResult & { folder: string }) | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { snapshot, busy, failed } = evidence;
   const [query, setQuery] = useState("");
   const [incomplete, setIncomplete] = useState(false);
   const [limit, setLimit] = useState(pageSize);
-  const requestId = useRef(0);
-
-  useEffect(() => () => {
-    requestId.current += 1;
-  }, []);
 
   async function scan() {
-    const currentRequest = ++requestId.current;
-    setBusy(true);
-    setFailed(false);
-    setSnapshot(null);
-    try {
-      const selection = await chooseFolder(bridge, "rfi.dashboard", "root");
-      if (!selection || currentRequest !== requestId.current) return;
-      const result = await bridge.call("rfi/dashboard", { selectionId: selection.selectionId });
-      if (currentRequest !== requestId.current) return;
-      setQuery("");
-      setIncomplete(false);
-      setLimit(pageSize);
-      setSnapshot({ ...result, folder: selection.displayPath });
-    } catch {
-      if (currentRequest === requestId.current) setFailed(true);
-    } finally {
-      if (currentRequest === requestId.current) setBusy(false);
-    }
+    setQuery("");
+    setIncomplete(false);
+    setLimit(pageSize);
+    await evidence.scan();
   }
 
   const term = query.trim().toLowerCase();

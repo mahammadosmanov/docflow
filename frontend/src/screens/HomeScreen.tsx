@@ -50,7 +50,10 @@ import {
   Route,
 } from "../helpers";
 import { getOperationCategory, type OperationCategory } from "../lib/operationCategory";
+import { CodeTexture } from "../components/PixelCanvas";
+import { HomeStatus } from "./HomeStatus";
 import { PdfInspector } from "./PdfInspector";
+import type { RfiEvidenceState } from "./useRfiEvidence";
 
 function getOperationIcon(id: string) {
   switch (id) {
@@ -152,6 +155,7 @@ function HomeRecovery({ bridge, s, onOpen }: { bridge: Bridge; s: Strings; onOpe
 export function HomeScreen({
   bridge,
   bootstrap,
+  evidence,
   s,
   onAuth,
   onPrefs,
@@ -160,6 +164,7 @@ export function HomeScreen({
 }: {
   bridge: Bridge;
   bootstrap: Bootstrap;
+  evidence: RfiEvidenceState;
   s: Strings;
   onAuth: (auth: AuthState) => void;
   onPrefs?: (prefs: AppPrefs) => void;
@@ -314,6 +319,12 @@ export function HomeScreen({
           s={s}
           onOpen={() => navigate({ name: "recovery" })}
         />
+        <HomeStatus
+          evidence={evidence}
+          s={s}
+          onOpen={() => navigate({ name: "rfiDashboard" })}
+        />
+        <div className={`home-body ${primaryScan && promotePrimaryScan ? "with-scan" : ""}`}>
         {primaryScan && promotePrimaryScan && (
           <button
             type="button"
@@ -322,9 +333,7 @@ export function HomeScreen({
               navigate({ name: "operation", operation: primaryScan })
             }
           >
-            <span className="primary-scan-icon">
-              {getOperationIcon(primaryScan.id)}
-            </span>
+            <CodeTexture />
             <span className="primary-scan-copy">
               <strong>{s.t(primaryScan.titleKey)}</strong>
               <small title={s.t(primaryScan.descriptionKey)}>{s.t(primaryScan.descriptionKey)}</small>
@@ -332,6 +341,7 @@ export function HomeScreen({
             <ChevronRight aria-hidden="true" />
           </button>
         )}
+        <div className="home-operations">
         {recentOperations.length > 0 && (
           <nav className="recent-operations" aria-label={s.t("home.recent")}>
             <span className="recent-operations-label">{s.t("home.recent")}</span>
@@ -386,7 +396,9 @@ export function HomeScreen({
               )}
             </div>
             <div className="category-filter-chips">
-              {(["all", "scans", "excel", "mail", "system"] as const).map(
+              {(["all", "scans", "excel", "mail", "system"] as const).filter((cat) =>
+                cat === "all" || bootstrap.operations.some((op) => getOperationCategory(op.id) === cat),
+              ).map(
                 (cat) => (
                   <button
                     key={cat}
@@ -458,6 +470,8 @@ export function HomeScreen({
               </div>
             )}
           </section>
+        </div>
+        </div>
         </div>
         <PdfInspector bridge={bridge} s={s} />
       </main>

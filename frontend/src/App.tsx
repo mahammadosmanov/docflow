@@ -52,6 +52,7 @@ import {
 import {
   SettingsScreen,
 } from "./screens/SettingsScreen";
+import { useRfiEvidence } from "./screens/useRfiEvidence";
 
 // Rarely opened routes load on first visit to keep the initial bundle smaller.
 const ReviewScreen = lazy(() =>
@@ -79,6 +80,7 @@ export function App() {
   const bridge = useMemo(() => getBridge(), []);
   const initialStrings = useMemo(() => makeStrings(null), []);
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
+  const evidence = useRfiEvidence(bridge, bootstrap?.auth.user?.id);
   const [fatal, setFatal] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [route, setRoute] = useState<Route>({ name: "home" });
@@ -259,7 +261,7 @@ export function App() {
           />
         );
       case "rfiDashboard":
-        return <RfiDashboard bridge={bridge} s={s} onBack={() => setRoute({ name: "home" })} />;
+        return <RfiDashboard evidence={evidence} s={s} onBack={() => setRoute({ name: "home" })} />;
       case "templates":
         return (
           <TemplatesScreen
@@ -305,6 +307,7 @@ export function App() {
           <HomeScreen
             bridge={bridge}
             bootstrap={bootstrap}
+            evidence={evidence}
             s={s}
             onAuth={updateAuth}
             onPrefs={updatePrefs}

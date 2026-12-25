@@ -73,8 +73,7 @@
   flex-direction: column;
   gap: 20px;
   overflow-y: auto;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  background: var(--bg);
 }
 .app-brand {
   min-height: 36px;
@@ -143,8 +142,7 @@
 .app-nav-item.active {
   color: var(--text);
   background: var(--surface-2);
-  font-weight: 650;
-  box-shadow: inset 2px 0 0 var(--text);
+  font-weight: 600;
 }
 .app-nav-item:disabled {
   opacity: 0.58;
@@ -171,7 +169,6 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  border-top: 1px solid var(--line);
 }
 .app-profile-avatar {
   width: 34px;
@@ -255,56 +252,6 @@
 }
 .workspace-dashboard-grid {
   grid-template-columns: minmax(0, 1fr);
-}
-.primary-scan-card {
-  width: 100%;
-  min-height: 82px;
-  margin: 0 0 20px;
-  padding: 14px 16px;
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 18px;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  color: var(--text);
-  background: var(--surface);
-  box-shadow: var(--panel-shadow);
-  text-align: left;
-  cursor: pointer;
-}
-.primary-scan-card:hover {
-  opacity: 0.92;
-  background: var(--inverse);
-}
-.primary-scan-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  color: var(--inverse-text);
-  background: color-mix(in srgb, var(--inverse-text) 12%, var(--inverse));
-}
-.primary-scan-icon svg {
-  width: 20px;
-  height: 20px;
-}
-.primary-scan-copy {
-  display: grid;
-  gap: 4px;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.primary-scan-copy strong {
-  font-size: var(--text-lg);
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.primary-scan-copy small {
-  color: var(--muted);
-  font-size: var(--text-md);
-  line-height: 1.45;
 }
 @media (max-width: 1050px) {
   .app-frame {
@@ -390,11 +337,6 @@
   .app-frame-content > .screen {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
-  .primary-scan-card {
-    min-height: 74px;
-    margin-bottom: 16px;
-    padding: 12px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -426,17 +368,6 @@
   padding-inline: 11px;
   border-radius: var(--radius-md);
 }
-.primary-scan-card {
-  min-height: calc(var(--row-height) + 12px);
-  margin-bottom: calc(14px * var(--space));
-  padding: calc(10px * var(--space)) 16px;
-  border-color: var(--inverse);
-  border-radius: var(--radius-md);
-  color: var(--inverse-text);
-  background: var(--inverse);
-  box-shadow: none;
-  transition: opacity 120ms ease;
-}
 @media (max-width: 1050px) {
   .app-frame {
     grid-template-columns: 204px minmax(0, 1fr);
@@ -448,9 +379,6 @@
   }
   .app-rail {
     padding: 18px 8px 12px;
-  }
-  .app-nav-item.active {
-    box-shadow: inset 0 -2px 0 var(--text);
   }
 }
 @media (max-width: 620px) {
@@ -487,16 +415,6 @@
     min-height: calc(64px + env(safe-area-inset-bottom));
     padding-top: 4px;
     padding-bottom: calc(4px + env(safe-area-inset-bottom));
-  }
-}
-@media (max-width: 360px) {
-  .primary-scan-card {
-    grid-template-columns: minmax(0, 1fr) 28px;
-    gap: 8px;
-    padding: 12px;
-  }
-  .primary-scan-icon {
-    display: none;
   }
 }
 @media (max-width: 419px) {

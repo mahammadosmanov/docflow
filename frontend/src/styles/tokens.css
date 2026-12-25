@@ -1,25 +1,31 @@
 :root {
   color-scheme: light dark;
-  --bg: #F4F5F3;
-  --surface: #FFFFFF;
-  --surface-2: #E9EBE9;
-  --surface-3: #D5D8D6;
-  --text: #222423;
-  --accent: #222423;
-  --muted: #555956;
-  --line: #D5D8D6;
-  --line-strong: #727673;
+  --bg: #E9E9EA;
+  --surface: #FBFBFB;
+  --surface-2: #ECECEE;
+  --surface-3: #DCDCE1;
+  --text: #18181B;
+  --accent: #0B62D6;
+  --muted: #5B5B64;
+  --line: #DCDCE0;
+  --line-strong: #77777F;
+  /* Discipline and scan colors. Text always repeats their meaning (ADR 0067). */
+  --civ: #6D4BD8;
+  --mec: #1C8A4A;
+  --ele: #A06C00;
+  --prc: #BD3476;
+  --scan: #0B46F0;
   --panel-shadow: 0 1px 0 rgb(34 36 35 / 0.04);
-  --inverse: #222423;
+  --inverse: #18181B;
   --inverse-text: #FFFFFF;
-  --danger: #222423;
-  --warning: #626663;
-  --success: #222423;
+  --danger: #18181B;
+  --warning: #5B5B64;
+  --success: #0B62D6;
   --radius: 8px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --focus-ring: 2px solid var(--text);
+  --focus-ring: 2px solid var(--accent);
   --focus-offset: 2px;
   /* The whole type scale. styleTokens.test.ts rejects literal font sizes. */
   --text-xs: 0.75rem;
@@ -42,40 +48,48 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #181A19;
-  --surface: #222423;
-  --surface-2: #2B2E2C;
-  --surface-3: #343835;
-  --text: #F4F5F3;
-  --muted: #A4AAA6;
-  --line: #454A47;
-  --line-strong: #727673;
+  --bg: #1B1B1F;
+  --surface: #141416;
+  --surface-2: #26262B;
+  --surface-3: #32323A;
+  --text: #F1F1F3;
+  --muted: #A0A0A9;
+  --line: #2D2D33;
+  --line-strong: #85858F;
+  --civ: #9A7CF5;
+  --mec: #3FBD72;
+  --ele: #E0A227;
+  --prc: #E0609D;
   --panel-shadow: none;
-  --inverse: #F4F5F3;
-  --inverse-text: #222423;
-  --danger: #F4F5F3;
-  --warning: #A4AAA6;
-  --success: #F4F5F3;
-  --accent: #F4F5F3;
+  --inverse: #F1F1F3;
+  --inverse-text: #141416;
+  --danger: #F1F1F3;
+  --warning: #A0A0A9;
+  --success: #2F9DF4;
+  --accent: #2F9DF4;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     color-scheme: dark;
-    --bg: #181A19;
-    --surface: #222423;
-    --surface-2: #2B2E2C;
-    --surface-3: #343835;
-    --text: #F4F5F3;
-    --muted: #A4AAA6;
-    --line: #454A47;
-    --line-strong: #727673;
+    --bg: #1B1B1F;
+    --surface: #141416;
+    --surface-2: #26262B;
+    --surface-3: #32323A;
+    --text: #F1F1F3;
+    --muted: #A0A0A9;
+    --line: #2D2D33;
+    --line-strong: #85858F;
+    --civ: #9A7CF5;
+    --mec: #3FBD72;
+    --ele: #E0A227;
+    --prc: #E0609D;
     --panel-shadow: none;
-    --inverse: #F4F5F3;
-    --inverse-text: #222423;
-    --danger: #F4F5F3;
-    --warning: #A4AAA6;
-    --success: #F4F5F3;
-    --accent: #F4F5F3;
+    --inverse: #F1F1F3;
+    --inverse-text: #141416;
+    --danger: #F1F1F3;
+    --warning: #A0A0A9;
+    --success: #2F9DF4;
+    --accent: #2F9DF4;
   }
 }
 :root[data-theme="dark"] .content-card,

@@ -1607,5 +1607,11 @@
   "palette.pages": "Pages",
   "preset.unavailable": "These saved fields are no longer available. Choose them again: {names}",
   "preset.applied": "{name} applied. No file changes until you preview and approve.",
-  "preset.emptyFolders": "Save folders and settings under a name and bring them back in one click."
+  "preset.emptyFolders": "Save folders and settings under a name and bring them back in one click.",
+  "home.status.empty": "Choose the RFI folder to see how many RFIs have a signed document.",
+  "home.status.signed": "RFIs have a document marked signed",
+  "home.status.hint": "Filled squares show the share of RFIs with a signed document.",
+  "home.status.detail": "{discipline}: {signed} signed, {open} with no signed document seen",
+  "home.status.open": "Open RFI status",
+  "home.status.bar": "RFIs by discipline"
 }

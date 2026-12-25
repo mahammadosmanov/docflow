@@ -2,14 +2,18 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { MockBridge } from "../lib/mockBridge";
 import { RfiDashboard } from "./RfiDashboard";
+import { useRfiEvidence } from "./useRfiEvidence";
 
 const s = { locale: "en" as const, t: (key: string) => key };
+const Screen = ({ bridge }: { bridge: MockBridge }) => (
+  <RfiDashboard evidence={useRfiEvidence(bridge)} s={s} onBack={vi.fn()} />
+);
 afterEach(cleanup);
 
 it("only scans an approved selection and filters the snapshot locally", async () => {
   const bridge = new MockBridge();
   const call = vi.spyOn(bridge, "call");
-  render(<RfiDashboard bridge={bridge} s={s} onBack={vi.fn()} />);
+  render(<Screen bridge={bridge} />);
   expect(call).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("dashboard.choose"));
   await screen.findByText("AZE-SUN-INT-QMS-RFI-CIV-0123");
@@ -30,7 +34,7 @@ it("only scans an approved selection and filters the snapshot locally", async ()
 it("does not scan when the picker is dismissed", async () => {
   const bridge = new MockBridge();
   const call = vi.spyOn(bridge,"call").mockResolvedValueOnce([]);
-  render(<RfiDashboard bridge={bridge} s={s} onBack={vi.fn()} />);
+  render(<Screen bridge={bridge} />);
   fireEvent.click(screen.getByText("dashboard.choose"));
   await screen.findByRole("button", { name: "dashboard.choose" });
   expect(call).toHaveBeenCalledTimes(1);

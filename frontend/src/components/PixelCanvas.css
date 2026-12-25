@@ -1,0 +1,16 @@
+.pixel-bar {
+  display: block;
+  width: 100%;
+  height: calc(40px + 56px * var(--space));
+  border-radius: var(--radius-md);
+}
+.code-texture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.code-texture > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

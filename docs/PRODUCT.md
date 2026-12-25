@@ -6,7 +6,7 @@ DocFlow is a desktop document-automation application for repetitive, high-risk
 RFI, PDF, Excel, and printing workflows. It is designed for operators who need
 speed without allowing silent document loss or misclassification.
 
-Current product version: **2.13.1**. `VERSION` is authoritative.
+Current product version: **2.14.0**. `VERSION` is authoritative.
 
 ## Problem
 
@@ -30,7 +30,8 @@ workbook behavior, print batches kept in order, and every change recoverable.
 6. The webview never receives Supabase tokens or arbitrary filesystem/network authority.
 7. All user-visible strings exist in Turkish, English, Russian, and Azerbaijani;
    schema-generated switches expose localized accessible names.
-8. The UI is monochrome; meaning is conveyed by words, icons, controls, and border weight.
+8. Color marks disciplines, live state, selection/focus, and the primary scan surface only;
+   words, icons, and accessible names always carry the same meaning (ADR 0067).
 9. Cloud history is audit metadata only; only a validated local journal can authorize undo.
 10. Every preview presents a shared, localized count of its approved effect types before Apply;
     editable previews can reveal the exact approved source and destination paths.

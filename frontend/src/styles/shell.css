@@ -14,8 +14,7 @@
   z-index: 5;
   flex: 0 0 auto;
   min-width: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--bg);
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -207,11 +206,6 @@
   grid-template-columns: 1fr;
   gap: calc(6px * var(--space));
   min-width: 0;
-}
-@media (min-width: 1180px) {
-  .operation-list {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
-  }
 }
 .dashboard-grid {
   display: grid;

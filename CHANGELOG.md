@@ -5,6 +5,18 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.14.0 - 2026-12-25
+
+### Added
+
+- Show how many RFIs have a document marked signed, by discipline, on the workspace. Choose the RFI folder once per session; Home and RFI status share the same read-only result.
+
+### Changed
+
+- Use a new light and dark palette with a color for each discipline. Text always repeats what a color means.
+- Give Fast RFI Scan its own panel and show the other operations as a plain list.
+- Hide workspace categories that have no operation.
+
 ## 2.13.1 - 2026-12-22
 
 ### Fixed

@@ -46,7 +46,9 @@ change before moving authority.
 10. OCR candidates may be normalized to NFC and uppercase once. Persisted RFI
    codes must already match exact uppercase ASCII; never silently repair them.
 11. Keep the strict `-RFI-` anchor. A miss is recoverable; a false label is silent corruption.
-12. The UI is monochrome. Meaning comes from controls, text, icons, and border weight.
+12. Neutral surfaces carry the UI. Color is limited to disciplines, live state,
+    selection/focus, and the primary scan surface, and text or an accessible
+    name always repeats its meaning (ADR 0067).
 13. OCR, filesystem, network, Office, and printer work stays outside the webview.
 14. Never expose a Supabase service-role or secret key in a desktop client.
 15. Windows and macOS remain supported.
