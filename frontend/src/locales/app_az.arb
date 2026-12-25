@@ -1600,5 +1600,10 @@
   "scene.review": "Yoxlama",
   "scene.folder": "Tək qovluq",
   "scene.rfiSystem": "RFI Sistem",
-  "plan.disciplines.unnamed": "RFI nömrəsi yoxdur"
+  "plan.disciplines.unnamed": "RFI nömrəsi yoxdur",
+  "review.pageAlt": "{name} faylının ilk səhifəsi",
+  "review.pageLoading": "Səhifə yüklənir…",
+  "error.review.pageUnavailable": "Səhifə burada göstərilə bilmir. Yoxlamaq üçün faylı açın.",
+  "dashboard.key": "Hər kvadrat bir RFI-dır: əsl sənəd, imzalı, e-poçt və əlavə surətlər. Boş künc görülmədi deməkdir.",
+  "dashboard.otherDiscipline": "Digər"
 }

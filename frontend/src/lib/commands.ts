@@ -133,6 +133,7 @@ export interface FrontendCommandMap {
     { destination: PathSelection },
     ReviewItem[]
   >;
+  "engine/reviewPagePreview": CommandSpec<{ itemId: string }, { image: string }>;
   "engine/reviewPreview": CommandSpec<
     { destination: PathSelection; decisions: ReviewDecision[] },
     Plan
@@ -253,6 +254,7 @@ export const FRONTEND_METHODS = [
   "engine/copyTable",
   "engine/signedPageComparison",
   "engine/reviewScan",
+  "engine/reviewPagePreview",
   "engine/reviewPreview",
   "engine/undo",
   "history/list",

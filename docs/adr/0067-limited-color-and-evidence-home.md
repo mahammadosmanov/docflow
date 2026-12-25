@@ -26,6 +26,9 @@ design direction on 2026-12-25. It uses color for the four disciplines.
   approved plan is applied, at the pace of its reported progress; reading never
   shows output, and a failed or incomplete run shows no finished picture. The
   sheets are not a count: the text beside them has the real numbers.
+- File Review shows the first page of the selected file through the read-only
+  `engine/reviewPagePreview` command, with the image bounds of ADR 0004. It takes
+  only an opaque review item and never affects decisions or Apply.
 - Decorative canvases and illustrations stop moving when the system asks for reduced motion.
 
 ## Consequences

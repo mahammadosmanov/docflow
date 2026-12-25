@@ -16,14 +16,17 @@ it("only scans an approved selection and filters the snapshot locally", async ()
   render(<Screen bridge={bridge} />);
   expect(call).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("dashboard.choose"));
-  await screen.findByText("AZE-SUN-INT-QMS-RFI-CIV-0123");
+  await screen.findByRole("heading", { name: "AZE-SUN-INT-QMS-RFI-CIV-0123" });
   expect(call.mock.calls).toEqual([
     ["paths/select", { opId: "rfi.dashboard", paramName: "root" }],
     ["rfi/dashboard", { selectionId: "demo-selection-root-0" }],
   ]);
-  expect(screen.getByText("AZE-SUN-INT-QMS-RFI-MEC-0001")).toBeInTheDocument();
+  const mec = screen.getByRole("button", { name: /MEC-0001/ });
+  fireEvent.keyDown(screen.getByRole("button", { name: /CIV-0123.*dashboard.conflict/ }), { key: "ArrowRight" });
+  expect(mec).toHaveFocus();
+  expect(screen.getByRole("heading", { name: "AZE-SUN-INT-QMS-RFI-MEC-0001" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("checkbox"));
-  expect(screen.queryByText("AZE-SUN-INT-QMS-RFI-MEC-0001")).toBeNull();
+  expect(screen.queryByRole("button", { name: /MEC-0001/ })).toBeNull();
   expect(screen.getByText("dashboard.conflict")).toBeInTheDocument();
   expect(screen.getAllByText("dashboard.unknown").length).toBeGreaterThan(0);
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "mec" } });

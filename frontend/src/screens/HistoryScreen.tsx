@@ -53,6 +53,19 @@ function historyTitle(opId: string, operations: OperationDef[], s: Strings): str
   return title === key ? s.t("history.unknownOperation") : title;
 }
 
+function groupByDay(rows: HistoryRow[], locale: string) {
+  const format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" });
+  const groups: { day: string; rows: HistoryRow[] }[] = [];
+  for (const row of rows) {
+    const date = new Date(row.when);
+    const day = Number.isNaN(date.getTime()) ? row.when : format.format(date);
+    const last = groups.at(-1);
+    if (last?.day === day) last.rows.push(row);
+    else groups.push({ day, rows: [row] });
+  }
+  return groups;
+}
+
 export function HistoryScreen({
   bridge,
   s,
@@ -134,15 +147,16 @@ export function HistoryScreen({
         {busy && !payload ? (
           <BusyState label={s.t("history.title")} s={s} />
         ) : payload?.rows.length ? (
-          <div className="history-list">
-            {payload.rows.map((row) => (
+          <div className="history-days">
+            {groupByDay(payload.rows, s.locale).map((group) => (
+            <section className="history-day" key={group.day}>
+            <h2>{group.day}</h2>
+            <div className="history-list">
+            {group.rows.map((row) => (
               <div
                 className="history-row"
                 key={`${row.cloudId}-${row.journalId}-${row.when}`}
               >
-                <span className="history-icon">
-                  <History />
-                </span>
                 <div className="history-copy">
                   <strong>
                     {historyTitle(row.opId, operations, s)}
@@ -153,6 +167,9 @@ export function HistoryScreen({
                     {row.userEmail ? ` · ${row.userEmail}` : ""}
                   </small>
                 </div>
+                <span className={`history-size ${row.undone ? "undone" : ""}`} aria-hidden="true">
+                  {Array.from({ length: Math.min(row.moves, 60) }, (_, index) => index).map((index) => <i key={index} />)}
+                </span>
                 {row.undone ? (
                   <span className="status-label">
                     <Check /> {s.t("history.undone")}
@@ -172,6 +189,9 @@ export function HistoryScreen({
                   </Button>
                 )}
               </div>
+            ))}
+            </div>
+            </section>
             ))}
           </div>
         ) : (

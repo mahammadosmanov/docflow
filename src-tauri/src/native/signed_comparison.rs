@@ -75,27 +75,10 @@ impl NativeBackend {
                 .anchor_bound_path(&binding, &caller, Path::new(path), PathIntent::Read)
                 .map_err(|_| comparison_unavailable())?;
             let source = anchor.open_read().map_err(|_| comparison_unavailable())?;
-            if source
-                .metadata()
-                .map_err(|_| comparison_unavailable())?
-                .len()
-                > crate::pdf::MAX_PDF_BYTES
-            {
-                return Err(comparison_unavailable());
-            }
-            // Native renderers reopen a pathname. Give them only the private, hash-verified copy.
-            let directory = tempfile::tempdir().map_err(|_| comparison_unavailable())?;
-            let private_pdf = directory.path().join("source.pdf");
-            let mut output =
-                std::fs::File::create_new(&private_pdf).map_err(|_| comparison_unavailable())?;
-            let copied =
-                std::io::copy(&mut source.take(crate::pdf::MAX_PDF_BYTES + 1), &mut output)
-                    .map_err(|_| comparison_unavailable())?;
-            drop(output);
-            if copied == 0
-                || copied > crate::pdf::MAX_PDF_BYTES
-                || file_sha256(&private_pdf).map_err(|_| comparison_unavailable())? != hash
-            {
+            // The copy lives until the end of this closure, after rendering.
+            let (_directory, private_pdf) =
+                private_pdf_copy(source).map_err(|_| comparison_unavailable())?;
+            if file_sha256(&private_pdf).map_err(|_| comparison_unavailable())? != hash {
                 return Err(comparison_unavailable());
             }
             render_page_thumbnail_data_url(&private_pdf, page).map_err(|_| comparison_unavailable())
@@ -112,6 +95,25 @@ impl NativeBackend {
         let signed = render(text("signedPdf")?, text("signedSha256")?, signed_page)?;
         Ok(json!({ "archive": archive, "signed": signed }))
     }
+}
+
+/// Native renderers reopen a pathname. Give them only a private, bounded copy of
+/// the file that is already open.
+pub(super) fn private_pdf_copy(
+    source: std::fs::File,
+) -> std::io::Result<(tempfile::TempDir, PathBuf)> {
+    let oversized = || std::io::Error::other("PDF is empty or over the size limit");
+    if source.metadata()?.len() > crate::pdf::MAX_PDF_BYTES {
+        return Err(oversized());
+    }
+    let directory = tempfile::tempdir()?;
+    let private_pdf = directory.path().join("source.pdf");
+    let mut output = std::fs::File::create_new(&private_pdf)?;
+    let copied = std::io::copy(&mut source.take(crate::pdf::MAX_PDF_BYTES + 1), &mut output)?;
+    if copied == 0 || copied > crate::pdf::MAX_PDF_BYTES {
+        return Err(oversized());
+    }
+    Ok((directory, private_pdf))
 }
 
 fn comparison_unavailable() -> BackendError {

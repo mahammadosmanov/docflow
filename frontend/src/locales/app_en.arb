@@ -1628,5 +1628,10 @@
   "scene.review": "Review",
   "scene.folder": "One folder",
   "scene.rfiSystem": "RFI System",
-  "plan.disciplines.unnamed": "No RFI number"
+  "plan.disciplines.unnamed": "No RFI number",
+  "review.pageAlt": "First page of {name}",
+  "review.pageLoading": "Loading page…",
+  "error.review.pageUnavailable": "The page cannot be shown here. Open the file to check it.",
+  "dashboard.key": "Each square is one RFI: original, signed, mail and supporting copies. An empty corner means not seen.",
+  "dashboard.otherDiscipline": "Other"
 }

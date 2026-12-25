@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { CommandPalette, type PaletteItem } from "./components/CommandPalette";
 import { type Route, SETTINGS_SECTIONS, type SettingsSection } from "./helpers";
@@ -32,7 +32,8 @@ export function QuickSearch({
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 
-  useEffect(() => {
+  // Attach with the paint: a passive effect would miss a key pressed right after it.
+  useLayoutEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;

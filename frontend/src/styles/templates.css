@@ -73,9 +73,11 @@
   max-height: 420px;
   overflow: auto;
   padding: 10px 12px;
+  /* The document stays paper-white in both themes. */
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--bg);
+  color: #1b1b1f;
+  background: #fbfbf9;
 }
 .template-block {
   margin: 0;
@@ -88,13 +90,13 @@
   cursor: text;
 }
 .template-block:hover {
-  background: var(--surface);
+  background: #e8e8ec;
 }
 .template-mark {
   padding: 0 3px;
   border-radius: var(--radius-sm);
-  color: var(--inverse-text);
-  background: var(--inverse);
+  color: #08438f;
+  background: #d6e6fb;
 }
 .template-selection {
   position: sticky;
@@ -243,4 +245,84 @@
 .cell-columns {
   flex: 0 0 90px;
   min-width: 80px;
+}
+.flow-layout > .operation-search-bar {
+  flex: none;
+}
+.template-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 26px 22px;
+  margin-top: 8px;
+}
+.template-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.template-card .template-meta {
+  justify-content: flex-start;
+}
+.template-card .status-label,
+.template-card .category-tag {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.template-thumb {
+  --tone: var(--muted);
+  display: grid;
+  place-items: end center;
+  height: 150px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+}
+.template-thumb[data-discipline="CIV"] {
+  --tone: var(--civ);
+}
+.template-thumb[data-discipline="MEC"] {
+  --tone: var(--mec);
+}
+.template-thumb[data-discipline="ELE"] {
+  --tone: var(--ele);
+}
+.template-thumb[data-discipline="PRC"] {
+  --tone: var(--prc);
+}
+.template-thumb > span {
+  width: 106px;
+  height: 128px;
+  padding: 12px 11px;
+  background: #fbfbf9;
+}
+.template-thumb i {
+  display: block;
+  height: 4px;
+  margin-bottom: 7px;
+  background: #cfcfd4;
+}
+.template-thumb i:nth-child(3n + 1) {
+  height: 7px;
+  width: 60%;
+  background: var(--tone);
+}
+.template-thumb .sheet {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-content: start;
+  gap: 2px;
+}
+.template-thumb .sheet i {
+  width: auto;
+  height: 10px;
+  margin: 0;
+  background: #dcdce0;
+}
+.template-thumb .sheet i:nth-child(-n + 4),
+.template-thumb .sheet i:nth-child(7n) {
+  background: var(--tone);
 }

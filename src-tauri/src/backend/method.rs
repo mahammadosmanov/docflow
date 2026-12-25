@@ -68,6 +68,8 @@ pub(crate) enum BackendMethod {
     EngineSignedPageComparison,
     #[serde(rename = "engine/reviewScan")]
     EngineReviewScan,
+    #[serde(rename = "engine/reviewPagePreview")]
+    EngineReviewPagePreview,
     #[serde(rename = "engine/reviewPreview")]
     EngineReviewPreview,
     #[serde(rename = "engine/undo")]
@@ -124,7 +126,7 @@ pub(crate) enum MethodOwner {
 }
 
 impl BackendMethod {
-    pub(crate) const ALL: [Self; 57] = [
+    pub(crate) const ALL: [Self; 58] = [
         Self::AppBootstrap,
         Self::UpdateCheck,
         Self::UpdateInstall,
@@ -158,6 +160,7 @@ impl BackendMethod {
         Self::EngineCopyTable,
         Self::EngineSignedPageComparison,
         Self::EngineReviewScan,
+        Self::EngineReviewPagePreview,
         Self::EngineReviewPreview,
         Self::EngineUndo,
         Self::HistoryList,
@@ -223,6 +226,7 @@ impl BackendMethod {
             Self::EngineCopyTable => "engine/copyTable",
             Self::EngineSignedPageComparison => "engine/signedPageComparison",
             Self::EngineReviewScan => "engine/reviewScan",
+            Self::EngineReviewPagePreview => "engine/reviewPagePreview",
             Self::EngineReviewPreview => "engine/reviewPreview",
             Self::EngineUndo => "engine/undo",
             Self::HistoryList => "history/list",

@@ -27,10 +27,10 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  width: min(calc(100% - clamp(24px, 4vw, 64px)), 1100px);
+  width: min(calc(100% - clamp(24px, 4vw, 64px)), 940px);
   display: flex;
   flex-direction: column;
-  gap: calc(14px * var(--space));
+  gap: 0;
   padding-top: calc(28px * var(--space));
   padding-bottom: calc(20px * var(--space));
 }
@@ -58,11 +58,11 @@
   gap: clamp(20px, 2.5vw, 36px);
 }
 .settings-group {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
   box-shadow: none;
-  padding: calc(22px * var(--space)) clamp(16px, 2vw, 24px);
+  padding: calc(22px * var(--space)) 0;
   gap: clamp(16px, 2vw, 28px);
 }
 .operation-row {
@@ -116,8 +116,7 @@
 }
 .input-shell input,
 .path-input input,
-.settings-account input,
-.review-row input {
+.settings-account input {
   min-height: var(--control-height);
   height: auto;
   border-radius: var(--radius-md);
@@ -185,7 +184,7 @@
     padding: calc(17px * var(--space)) 14px;
   }
   .settings-group {
-    padding: calc(17px * var(--space)) 14px;
+    padding: calc(17px * var(--space)) 0;
     grid-template-columns: minmax(0, 1fr);
   }
   .action-bar > div {

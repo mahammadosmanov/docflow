@@ -286,6 +286,9 @@ export class MockBridge implements Bridge {
           },
         ] satisfies ReviewItem[];
         break;
+      case "engine/reviewPagePreview":
+        result = { image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTj2FAAAAABJRU5ErkJggg==" };
+        break;
       case "engine/reviewPreview":
         result = {
           planId: "demo-review-plan",

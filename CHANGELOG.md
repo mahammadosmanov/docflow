@@ -5,7 +5,26 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.16.0 - 2026-12-25
+
+### Added
+
+- Show the first page of the selected file in File Review, next to its RFI code and decision. If the page cannot be shown, the decision still works.
+
+### Changed
+
+- Show RFI status as one tile per RFI, grouped by discipline, with details beside it. Arrow keys move between tiles.
+- Group History by day and show interrupted print work as a bar.
+- Show templates as cards, and redesign the sign-in, settings, recovery and user screens.
+
+### Fixed
+
+- Use light checkboxes and lists in the light theme when the system is set to dark.
+- Open quick search with Ctrl+K (⌘K on macOS) even right after the workspace appears.
+
 ## 2.15.0 - 2026-12-25
+
+Version 2.15.0 was not tagged or published. Its changes ship in 2.16.0.
 
 ### Added
 

@@ -30,7 +30,7 @@ it("reads one chosen folder and shares the snapshot between Home and RFI status"
   fireEvent.click(screen.getByRole("button", { name: t("dashboard.choose") }));
   expect(await screen.findByText("1 / 2")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: t("home.status.open") }));
-  expect(await screen.findByText("AZE-SUN-INT-QMS-RFI-MEC-0001")).toBeVisible();
+  expect(await screen.findByRole("button", { name: /MEC-0001/ })).toBeVisible();
   expect(scans()).toHaveLength(1);
 });
 

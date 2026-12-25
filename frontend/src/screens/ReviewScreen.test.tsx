@@ -58,6 +58,44 @@ describe("ReviewScreen", () => {
     }));
   });
 
+  it("jumps to the file whose code is missing", async () => {
+    const other = { ...item, selectionId: "file-2", name: "b.pdf", code: "" };
+    const call = vi.fn(async (method: string) => (method === "engine/reviewScan" ? [item, other] : {}));
+    render(
+      <ReviewScreen bridge={{ call } as unknown as Bridge} destination={destination} s={s} onBack={vi.fn()} />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /b\.pdf/ }));
+    fireEvent.click(screen.getByRole("button", { name: s.t("review.put") }));
+    fireEvent.click(screen.getAllByRole("button", { name: /a\.pdf/ })[0]);
+    expect(screen.getByRole("textbox")).toHaveValue("A-1");
+    fireEvent.click(screen.getByRole("button", { name: s.t("review.enterCode") }));
+    const code = screen.getByRole("textbox", { name: s.t("review.codeFor", { name: "b.pdf" }) });
+    expect(code).toHaveFocus();
+    expect(code).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("shows only the selected page, accepts only PNG data and survives a failure", async () => {
+    const other = { ...item, selectionId: "file-2", name: "b.pdf" };
+    const late: { resolve?: (value: { image: string }) => void } = {};
+    const call = vi.fn((method: string, params?: { itemId?: string }) => {
+      if (method === "engine/reviewScan") return Promise.resolve([item, other]);
+      if (params?.itemId === "file-1") return new Promise((resolve) => { late.resolve = resolve; });
+      return Promise.resolve({ image: "https://example.test/x.png" });
+    });
+    render(
+      <ReviewScreen bridge={{ call } as unknown as Bridge} destination={destination} s={s} onBack={vi.fn()} />,
+    );
+    await screen.findByText(s.t("review.pageLoading"));
+    await waitFor(() => expect(call).toHaveBeenCalledWith("engine/reviewPagePreview", { itemId: "file-1" }));
+    fireEvent.click(screen.getByRole("button", { name: /b\.pdf/ }));
+    expect(await screen.findByText(s.t("error.review.pageUnavailable"))).toBeVisible();
+    late.resolve?.({ image: "data:image/png;base64,AAAA" });
+    await Promise.resolve();
+    expect(screen.queryByRole("img")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: s.t("review.delete") }));
+    expect(screen.getByRole("button", { name: s.t("action.preview") })).toBeEnabled();
+  });
+
   it("shows the error and keeps the result when undo fails", async () => {
     const plan = {
       planId: "p1",

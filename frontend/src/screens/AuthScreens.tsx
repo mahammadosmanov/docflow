@@ -43,6 +43,7 @@ import {
   humanError,
   usernamePattern,
 } from "../helpers";
+import { CodeTexture } from "../components/PixelCanvas";
 import { UpdateNotice } from "../components/UpdateNotice";
 
 export function LoginScreen({
@@ -132,6 +133,7 @@ export function LoginScreen({
         }
       />
       <main className="login-wrap">
+        <div className="login-art" aria-hidden="true"><CodeTexture /></div>
         <form className="login-card" onSubmit={(event) => void submit(event)}>
           <div className="brand-mark large">
             <Files />

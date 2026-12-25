@@ -155,6 +155,13 @@ export function RecoveryScreen({
                   {uncertainPrint && <small>{s.t("review.home.verifyPrint")}</small>}
                   <small>{queue.queueId}</small>
                 </div>
+                <span className="queue-gauge" aria-hidden="true">
+                  {(["completed", "uncertain", "pending"] as const).map((status) =>
+                    (queue.counts[status] ?? 0) > 0 && (
+                      <i key={status} className={status} style={{ flexGrow: queue.counts[status] }} />
+                    ),
+                  )}
+                </span>
                 <span className="resume-queue-actions">
                   <Button
                     variant="ghost"

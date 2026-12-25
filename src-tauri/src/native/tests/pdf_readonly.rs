@@ -164,3 +164,68 @@ fn pdf_inspection_rejects_oversized_selection_and_range_inputs() {
         assert!(backend.dispatch(BackendMethod::PdfInspect, params).is_err());
     }
 }
+
+#[test]
+fn review_page_preview_accepts_only_a_listed_review_item() {
+    let temporary = tempfile::tempdir().unwrap();
+    let backend = test_backend(&temporary);
+    let source = temporary.path().join("scan.pdf");
+    let bytes = synthetic_pdf();
+    fs::write(&source, &bytes).unwrap();
+    let caller = backend.caller_identity().unwrap();
+    let issue = |operation: &str, parameter: &str| {
+        backend
+            .selections
+            .issue(&caller, operation, parameter, &source, SelectionKind::File)
+            .unwrap()
+            .selection_id
+    };
+    let preview = |params| backend.dispatch(BackendMethod::EngineReviewPagePreview, params);
+
+    assert!(preview(json!({"path": source})).is_err());
+    assert!(preview(json!({"itemId": issue("pdf.inspect", "source")})).is_err());
+    let item = issue("rfi.review", "item");
+    assert!(preview(json!({"itemId": item, "path": source})).is_err());
+
+    let result = preview(json!({"itemId": item}));
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    assert!(
+        result.unwrap()["image"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/png;base64,")
+    );
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    assert!(result.is_err());
+    assert_eq!(fs::read(&source).unwrap(), bytes);
+
+    fs::write(&source, b"not a PDF").unwrap();
+    assert!(preview(json!({"itemId": item})).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn review_page_preview_does_not_follow_a_substituted_link() {
+    let temporary = tempfile::tempdir().unwrap();
+    let backend = test_backend(&temporary);
+    let source = temporary.path().join("scan.pdf");
+    let secret = temporary.path().join("secret.pdf");
+    fs::write(&source, synthetic_pdf()).unwrap();
+    fs::write(&secret, synthetic_pdf()).unwrap();
+    let caller = backend.caller_identity().unwrap();
+    let item = backend
+        .selections
+        .issue(&caller, "rfi.review", "item", &source, SelectionKind::File)
+        .unwrap()
+        .selection_id;
+    fs::remove_file(&source).unwrap();
+    std::os::unix::fs::symlink(&secret, &source).unwrap();
+    assert!(
+        backend
+            .dispatch(
+                BackendMethod::EngineReviewPagePreview,
+                json!({"itemId": item})
+            )
+            .is_err()
+    );
+}

@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.15.0",
+  "currentVersion": "2.16.0",
   "releases": [
+    {
+      "version": "2.16.0",
+      "tag": "v2.16.0",
+      "date": "2026-12-25",
+      "channel": "stable",
+      "status": "current",
+      "summary": "Page view in File Review and redesigned status, history, template and settings screens"
+    },
     {
       "version": "2.15.0",
       "tag": "v2.15.0",
       "date": "2026-12-25",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Illustrated operation screens and a discipline summary in Preview"
     },
     {

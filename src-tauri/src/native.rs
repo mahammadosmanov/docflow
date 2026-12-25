@@ -519,6 +519,7 @@ impl NativeBackend {
                 )
             }
             BackendMethod::EngineReviewScan => self.review_scan(params),
+            BackendMethod::EngineReviewPagePreview => self.review_page_preview(params),
             BackendMethod::RfiDashboard => self.dashboard(params),
             BackendMethod::PdfInspect => self.inspect_pdf(params),
             BackendMethod::RfiPrintFind => self.find_rfi_print_files(params),
@@ -659,6 +660,7 @@ mod plan;
 mod preview;
 mod preview_rfi;
 mod preview_steps;
+mod review_page;
 mod session;
 mod signed_comparison;
 pub(crate) use free::*;

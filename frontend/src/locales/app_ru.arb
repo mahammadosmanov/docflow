@@ -1600,5 +1600,10 @@
   "scene.review": "Проверка",
   "scene.folder": "Одна папка",
   "scene.rfiSystem": "RFI System",
-  "plan.disciplines.unnamed": "Без номера RFI"
+  "plan.disciplines.unnamed": "Без номера RFI",
+  "review.pageAlt": "Первая страница файла {name}",
+  "review.pageLoading": "Загрузка страницы…",
+  "error.review.pageUnavailable": "Страницу нельзя показать здесь. Откройте файл для проверки.",
+  "dashboard.key": "Каждый квадрат — один RFI: оригинал, подписанный, почта и дополнительные копии. Пустой угол означает «не найдено».",
+  "dashboard.otherDiscipline": "Другие"
 }

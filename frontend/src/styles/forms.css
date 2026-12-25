@@ -71,8 +71,7 @@
 }
 .preset-toolbar-row > input:focus,
 .path-input input:focus,
-.settings-account input:focus,
-.review-row input:focus {
+.settings-account input:focus {
   border-color: var(--text);
 }
 .field {
@@ -119,8 +118,7 @@
 }
 .input-shell input,
 .path-input input,
-.settings-account input,
-.review-row input {
+.settings-account input {
   min-width: 0;
   flex: 1;
   height: 38px;
@@ -191,8 +189,9 @@ textarea:focus {
 }
 .resume-queue-card {
   margin-top: 14px;
-  padding: 12px;
+  padding: 16px clamp(14px, 2vw, 22px);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -201,6 +200,8 @@ textarea:focus {
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
 .resume-queue-card > div {
+  flex: 1 1 18rem;
+  min-width: 0;
   display: grid;
   gap: 3px;
 }

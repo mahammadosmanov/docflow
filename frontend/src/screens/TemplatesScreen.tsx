@@ -2,8 +2,6 @@ import {
   CloudOff,
   FilePlus2,
   FileSearch,
-  FileSpreadsheet,
-  FileText,
   LibraryBig,
   Pencil,
   Plus,
@@ -50,6 +48,18 @@ import {
 /** Shared document templates that Rust syncs and caches for offline use (ADR 0055). */
 const groupOf = (item: { category: string; discipline: string }) =>
   item.category || item.discipline;
+
+/** Shows only the file type and discipline; it is not a preview of the content. */
+function TemplateThumb({ code, sheet }: { code: string; sheet: boolean }) {
+  const discipline = TEMPLATE_DISCIPLINES.find((item) => code.split("-").includes(item)) ?? "";
+  return (
+    <span className="template-thumb" data-discipline={discipline} aria-hidden="true">
+      <span className={sheet ? "sheet" : ""}>
+        {Array.from({ length: sheet ? 32 : 9 }, (_, index) => index).map((index) => <i key={index} />)}
+      </span>
+    </span>
+  );
+}
 
 export function TemplatesScreen({
   leaveGuard,
@@ -291,11 +301,10 @@ export function TemplatesScreen({
                 </button>
               ))}
             </div>
+            <div className="template-gallery">
             {visible.map((item) => (
-              <div className="history-row" key={item.code}>
-                <span className="history-icon">
-                  {item.fileKind === "xlsx" ? <FileSpreadsheet /> : <FileText />}
-                </span>
+              <div className="template-card" key={item.code}>
+                <TemplateThumb code={item.code} sheet={item.fileKind === "xlsx"} />
                 <div className="history-copy">
                   <strong>{item.code}</strong>
                   <small>{item.title}</small>
@@ -340,10 +349,8 @@ export function TemplatesScreen({
               </div>
             ))}
             {unpublished.map((item) => (
-              <div className="history-row" key={item.code}>
-                <span className="history-icon">
-                  {item.fileKind === "xlsx" ? <FileSpreadsheet /> : <FileText />}
-                </span>
+              <div className="template-card" key={item.code}>
+                <TemplateThumb code={item.code} sheet={item.fileKind === "xlsx"} />
                 <div className="history-copy">
                   <strong>{item.code}</strong>
                   <small>{item.title}</small>
@@ -361,6 +368,7 @@ export function TemplatesScreen({
                 </span>
               </div>
             ))}
+            </div>
             {visible.length === 0 && (
               <p className="muted">{s.t("templates.noMatch")}</p>
             )}

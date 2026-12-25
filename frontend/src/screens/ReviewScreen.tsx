@@ -57,6 +57,7 @@ import {
 import {
   ResultView,
 } from "./ResultView";
+import { ReviewPage } from "./ReviewPage";
 
 export function ReviewScreen({
   bridge,
@@ -76,7 +77,9 @@ export function ReviewScreen({
   const [result, setResult] = useState<OperationResult | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const missingCodeRef = useRef<HTMLInputElement>(null);
+  const [selectedId, setSelectedId] = useState("");
+  const [codeRequest, setCodeRequest] = useState(0);
+  const codeRef = useRef<HTMLInputElement>(null);
   const stageFocusRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -122,6 +125,12 @@ export function ReviewScreen({
   const missingCode = items.find(
     (item) => actions[item.selectionId] === "put" && !codes[item.selectionId]?.trim(),
   );
+
+  const current = items.find((item) => item.selectionId === selectedId) ?? items[0];
+  // The missing code can belong to another file; select it first, then focus its field.
+  useEffect(() => {
+    if (codeRequest > 0) codeRef.current?.focus();
+  }, [codeRequest]);
 
   const preview = async () => {
     if (missingCode || decisions.length === 0) return;
@@ -248,69 +257,81 @@ export function ReviewScreen({
                       </Button>
                     </div>
                   </div>
-                  <div className="review-list">
-                  {items.map((item) => (
-                    <div className="review-row" key={item.selectionId}>
-                      <button
-                        type="button"
-                        className="file-button"
-                        title={item.path}
-                        onClick={() =>
-                          void revealPath(bridge, item.selectionId)
-                        }
-                      >
-                        <FileSearch />
-                        <span>
-                          <strong>{item.name}</strong>
-                          <small>{item.path}</small>
-                          <small className="review-confidence">
-                            {s.t("ocr.confidence")}:{" "}
-                            {formatConfidencePercent(item.confidence) ?? "—"}
-                          </small>
-                        </span>
-                      </button>
-                      <input
-                        aria-label={s.t("review.codeFor", { name: item.name })}
-                        aria-invalid={
-                          actions[item.selectionId] === "put" && !codes[item.selectionId]?.trim()
-                            ? true
-                            : undefined
-                        }
-                        ref={missingCode?.selectionId === item.selectionId ? missingCodeRef : undefined}
-                        value={codes[item.selectionId] ?? ""}
-                        placeholder={s.t("review.noCode")}
-                        disabled={actions[item.selectionId] !== "put"}
-                        onChange={(event) =>
-                          setCodes((current) => ({
-                            ...current,
-                            [item.selectionId]: event.target.value,
-                          }))
-                        }
-                      />
-                      <Segmented
-                        label={item.name}
-                        value={actions[item.selectionId] ?? "keep"}
-                        options={[
-                          ["keep", s.t("review.keep")],
-                          ["put", s.t("review.put")],
-                          ["delete", s.t("review.delete")],
-                        ]}
-                        onChange={(action) =>
-                          setActions((current) => ({
-                            ...current,
-                            [item.selectionId]: action as ReviewAction,
-                          }))
-                        }
-                        small
-                      />
-                      {item.targetExists && actions[item.selectionId] === "put" && (
-                        <span className="row-warning">
-                          <CircleAlert /> {s.t("review.willReplace")}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                  <div className="review-layout">
+                    <ul className="review-files" aria-label={s.t("review.title")}>
+                      {items.map((item) => (
+                        <li key={item.selectionId}>
+                          <button
+                            type="button"
+                            aria-current={item === current ? "true" : undefined}
+                            onClick={() => setSelectedId(item.selectionId)}
+                          >
+                            <strong>{item.name}</strong>
+                            <small>{s.t(`review.${actions[item.selectionId] ?? "keep"}`)}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {current && (
+                      <>
+                        <ReviewPage bridge={bridge} item={current} s={s} />
+                        <section className="review-decision" aria-label={current.name}>
+                          <div>
+                            <span className="muted">{s.t("ocr.confidence")}</span>
+                            <strong className="review-score">
+                              {formatConfidencePercent(current.confidence) ?? "—"}
+                            </strong>
+                          </div>
+                          <Segmented
+                            label={current.name}
+                            value={actions[current.selectionId] ?? "keep"}
+                            options={[
+                              ["keep", s.t("review.keep")],
+                              ["put", s.t("review.put")],
+                              ["delete", s.t("review.delete")],
+                            ]}
+                            onChange={(action) =>
+                              setActions((state) => ({
+                                ...state,
+                                [current.selectionId]: action as ReviewAction,
+                              }))
+                            }
+                          />
+                          <input
+                            aria-label={s.t("review.codeFor", { name: current.name })}
+                            aria-invalid={missingCode === current ? true : undefined}
+                            ref={codeRef}
+                            value={codes[current.selectionId] ?? ""}
+                            placeholder={s.t("review.noCode")}
+                            disabled={actions[current.selectionId] !== "put"}
+                            onChange={(event) =>
+                              setCodes((state) => ({
+                                ...state,
+                                [current.selectionId]: event.target.value,
+                              }))
+                            }
+                          />
+                          {current.targetExists && actions[current.selectionId] === "put" && (
+                            <span className="row-warning">
+                              <CircleAlert /> {s.t("review.willReplace")}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className="file-button"
+                            title={current.path}
+                            onClick={() => void revealPath(bridge, current.selectionId)}
+                          >
+                            <FileSearch />
+                            <span>
+                              <strong>{current.name}</strong>
+                              <small>{current.path}</small>
+                            </span>
+                          </button>
+                        </section>
+                      </>
+                    )}
+                  </div>
                 </>
               ) : (
                 <EmptyState
@@ -333,7 +354,10 @@ export function ReviewScreen({
               }
               right={
                 missingCode ? (
-                  <Button icon={<Pencil />} onClick={() => missingCodeRef.current?.focus()}>
+                  <Button icon={<Pencil />} onClick={() => {
+                    setSelectedId(missingCode.selectionId);
+                    setCodeRequest((count) => count + 1);
+                  }}>
                     {s.t("review.enterCode")}
                   </Button>
                 ) : (

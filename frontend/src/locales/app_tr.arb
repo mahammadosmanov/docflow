@@ -1600,5 +1600,10 @@
   "scene.review": "İnceleme",
   "scene.folder": "Tek klasör",
   "scene.rfiSystem": "RFI Sistem",
-  "plan.disciplines.unnamed": "RFI numarası yok"
+  "plan.disciplines.unnamed": "RFI numarası yok",
+  "review.pageAlt": "{name} dosyasının ilk sayfası",
+  "review.pageLoading": "Sayfa yükleniyor…",
+  "error.review.pageUnavailable": "Sayfa burada gösterilemiyor. Kontrol etmek için dosyayı açın.",
+  "dashboard.key": "Her kare bir RFI: asıl belge, imzalı, e-posta ve ek kopyalar. Boş köşe, görülmedi demektir.",
+  "dashboard.otherDiscipline": "Diğer"
 }

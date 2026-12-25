@@ -17,6 +17,12 @@ the final returned Plan remains the sole Apply authority. The read-only
 and the approved archive choice. Rust rechecks owner, session, grants, and both
 source hashes before rendering a bounded pair. The caller supplies no paths.
 
+The read-only `engine/reviewPagePreview` method accepts `{itemId}` for a file
+listed by `engine/reviewScan` and returns the first page as one bounded PNG data
+URL with the limits of ADR 0004. Rust checks the user, session and item scope
+before and after rendering, does not follow links, and renders a private copy.
+A failed preview never changes a decision or Apply eligibility.
+
 Other stable Preview phases cover scan discovery, OCR, workbook reading, Follow
 Up analysis, PDF orientation, print checks, and document generation. Operations
 end at `preview_ready`. Apply remains ordered and reports approved-step progress.
