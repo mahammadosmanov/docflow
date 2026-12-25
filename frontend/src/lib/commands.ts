@@ -16,6 +16,8 @@ import type {
   ReviewItem,
   RfiDashboardResult,
   RfiPrintFindResult,
+  SelfTestReport,
+  SelfTestState,
   ActivityLogExport,
   SupportBundlePreview,
   TemplateArchiveRequest,
@@ -99,6 +101,18 @@ export interface FrontendCommandMap {
   "support/diagnostics": CommandSpec<NoParams, SupportBundlePreview>;
   "support/copyDiagnostics": CommandSpec<{ content: string }, Ok>;
   "support/activityLog": CommandSpec<NoParams, ActivityLogExport>;
+  "selfTest/status": CommandSpec<NoParams, SelfTestState>;
+  "selfTest/run": CommandSpec<
+    NoParams,
+    { report: SelfTestReport; identityImage: string | null }
+  >;
+  "selfTest/submit": CommandSpec<
+    {
+      runId: string;
+      screen: { imageShown: boolean; width: number; height: number; scale: number };
+    },
+    SelfTestState
+  >;
   "engine/preview": CommandSpec<
     { opId: string; values: Record<string, unknown> },
     Plan
@@ -244,6 +258,9 @@ export const FRONTEND_METHODS = [
   "support/diagnostics",
   "support/copyDiagnostics",
   "support/activityLog",
+  "selfTest/status",
+  "selfTest/run",
+  "selfTest/submit",
   "engine/preview",
   "engine/apply",
   "engine/cancel",

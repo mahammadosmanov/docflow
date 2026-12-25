@@ -12,6 +12,7 @@ mod auth;
 mod dashboard;
 mod pdf_readonly;
 mod print_finder;
+mod self_test;
 mod settings;
 
 #[test]

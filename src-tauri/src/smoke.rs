@@ -18,6 +18,7 @@ use crate::{
     paths::{CallerIdentity, GrantAccess, GrantScope},
     plan_store::{BackendOrigin, PlanBinding},
     registry::{RegistryFacts, operation_registry},
+    self_test::{self, SelfTestCheck, SelfTestStatus},
     settings::SettingsStore,
     undo::undo_journal,
 };
@@ -39,6 +40,17 @@ struct PackageSmokeReport {
     identity_crop: Option<bool>,
     applied_steps: Option<u64>,
     undone_steps: Option<u64>,
+    self_test: Vec<SelfTestCheck>,
+}
+
+/// What the bundled OCR engine and the scan operation did with one invented scan.
+pub(crate) struct OcrFixtureFacts {
+    pub(crate) first_ocr_millis: u128,
+    pub(crate) operation_millis: u128,
+    code: String,
+    source: String,
+    applied: u64,
+    undone: u64,
 }
 
 pub fn maybe_run<I>(arguments: I) -> Option<i32>
@@ -99,14 +111,50 @@ fn run(skip_ocr: bool, tesseract: Option<&Path>) -> Result<PackageSmokeReport, S
         identity_crop: None,
         applied_steps: None,
         undone_steps: None,
+        self_test: Vec::new(),
     };
     if !skip_ocr {
-        run_ocr_operation_fixture(fixture.path(), &mut report, tesseract)?;
+        let ocr = tesseract.map_or_else(NativeOcr::discover, NativeOcr::with_tesseract);
+        let facts = run_ocr_fixture(fixture.path(), &ocr)?;
+        report.first_ocr_millis = Some(facts.first_ocr_millis);
+        report.operation_millis = Some(facts.operation_millis);
+        report.ocr_code = Some(facts.code);
+        report.ocr_source = Some(facts.source);
+        report.identity_crop = Some(true);
+        report.applied_steps = Some(facts.applied);
+        report.undone_steps = Some(facts.undone);
+        report.self_test = run_self_test(ocr)?;
     }
     Ok(report)
 }
 
-fn bootstrap_settings(root: &Path) -> Result<(Bootstrap, u128), String> {
+/// The release test without the parts that need a signed-in user or a print service.
+fn run_self_test(ocr: NativeOcr) -> Result<Vec<SelfTestCheck>, String> {
+    let run = self_test::run(
+        &self_test::Environment {
+            ocr,
+            onedrive: None,
+            printers: None,
+            cloud_online: None,
+        },
+        |_| {},
+    )
+    .map_err(|error| backend_error("self test", error))?;
+    let failed = run
+        .report
+        .checks
+        .iter()
+        .filter(|check| check.status == SelfTestStatus::Failed)
+        .map(|check| format!("{}: {}", check.id, check.detail))
+        .collect::<Vec<_>>();
+    if failed.is_empty() {
+        Ok(run.report.checks)
+    } else {
+        Err(format!("self test failed: {}", failed.join("; ")))
+    }
+}
+
+pub(crate) fn bootstrap_settings(root: &Path) -> Result<(Bootstrap, u128), String> {
     let started = Instant::now();
     let settings = SettingsStore::new(root.join("settings.json"))
         .map_err(|error| format!("settings load: {error}"))?;
@@ -164,11 +212,7 @@ fn bootstrap_settings(root: &Path) -> Result<(Bootstrap, u128), String> {
     Ok((bootstrap, started.elapsed().as_millis()))
 }
 
-fn run_ocr_operation_fixture(
-    root: &Path,
-    report: &mut PackageSmokeReport,
-    tesseract: Option<&Path>,
-) -> Result<(), String> {
+pub(crate) fn run_ocr_fixture(root: &Path, ocr: &NativeOcr) -> Result<OcrFixtureFacts, String> {
     let source = root.join("source");
     let destination = root.join("destination");
     fs::create_dir_all(&source).map_err(|error| error.to_string())?;
@@ -176,24 +220,23 @@ fn run_ocr_operation_fixture(
     let searchable = root.join("searchable.pdf");
     let raster = root.join("first-page.png");
     let scan = source.join("scan.pdf");
-    write_text_pdf(
+    write_lines_pdf(
         &searchable,
-        &format!("{CODE} REQUEST FOR INFORMATION PACKAGE OCR FIXTURE"),
+        &[&format!(
+            "{CODE} REQUEST FOR INFORMATION PACKAGE OCR FIXTURE"
+        )],
     )?;
     render_first_page_png(&searchable, &raster, 300)?;
     image_pdf_from_png(&raster, &scan)?;
 
-    let ocr = tesseract.map_or_else(NativeOcr::discover, NativeOcr::with_tesseract);
     let ocr_started = Instant::now();
     let read = ocr
         .read(&scan)
         .map_err(|error| format!("first packaged OCR: {error:?}"))?;
-    report.first_ocr_millis = Some(ocr_started.elapsed().as_millis());
+    let first_ocr_millis = ocr_started.elapsed().as_millis();
     if read.matched.code != CODE || !read.source.starts_with("ocr:") {
         return Err("image-only packaged OCR did not return the canonical code".to_string());
     }
-    report.ocr_code = Some(read.matched.code);
-    report.ocr_source = Some(read.source);
 
     // Preview shows this crop so the operator can confirm the printed RFI No.
     let check = ocr
@@ -202,16 +245,23 @@ fn run_ocr_operation_fixture(
     if check.crop_data_url.is_none() || check.reread_tail.as_deref() != Some("CIV-0064") {
         return Err("packaged OCR did not return the scanned RFI No. crop".to_string());
     }
-    report.identity_crop = Some(true);
 
-    run_scan_operation_fixture(root, report, &ocr)
+    let (operation_millis, applied, undone) = run_scan_operation_fixture(root, ocr)?;
+    Ok(OcrFixtureFacts {
+        first_ocr_millis,
+        operation_millis,
+        code: read.matched.code,
+        source: read.source,
+        applied,
+        undone,
+    })
 }
 
+/// Returns the elapsed milliseconds, the applied steps and the undone steps.
 fn run_scan_operation_fixture(
     root: &Path,
-    report: &mut PackageSmokeReport,
     ocr: &impl OcrAdapter,
-) -> Result<(), String> {
+) -> Result<(u128, u64, u64), String> {
     let source = root.join("source");
     let destination = root.join("destination");
     let journal = root.join("journal");
@@ -271,10 +321,11 @@ fn run_scan_operation_fixture(
     {
         return Err("fast-scan apply/undo did not restore the isolated tree".to_string());
     }
-    report.operation_millis = Some(operation_started.elapsed().as_millis());
-    report.applied_steps = Some(applied.applied);
-    report.undone_steps = Some(undone.applied);
-    Ok(())
+    Ok((
+        operation_started.elapsed().as_millis(),
+        applied.applied,
+        undone.applied,
+    ))
 }
 
 #[cfg(test)]
@@ -305,12 +356,19 @@ fn backend_error(context: &str, error: crate::errors::BackendError) -> String {
     format!("{context}: {} ({})", error.code, error.message)
 }
 
-fn write_text_pdf(path: &Path, text: &str) -> Result<(), String> {
-    let escaped = text
-        .replace('\\', "\\\\")
-        .replace('(', "\\(")
-        .replace(')', "\\)");
-    let stream = format!("BT /F1 18 Tf 36 700 Td ({escaped}) Tj ET\n");
+/// A one-page PDF with one text line per entry, starting near the top.
+pub(crate) fn write_lines_pdf(path: &Path, lines: &[&str]) -> Result<(), String> {
+    let shown = lines
+        .iter()
+        .map(|line| {
+            let escaped = line
+                .replace('\\', "\\\\")
+                .replace('(', "\\(")
+                .replace(')', "\\)");
+            format!("({escaped}) Tj T* ")
+        })
+        .collect::<String>();
+    let stream = format!("BT /F1 18 Tf 30 TL 36 700 Td {shown}ET\n");
     let objects = [
         "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
@@ -373,26 +431,15 @@ mod tests {
         let source = fixture.path().join("source");
         fs::create_dir_all(&source).unwrap();
         fs::create_dir_all(fixture.path().join("destination")).unwrap();
-        write_text_pdf(&source.join("scan.pdf"), &format!("{CODE} smoke fixture")).unwrap();
-        let mut report = PackageSmokeReport {
-            ok: true,
-            version: env!("CARGO_PKG_VERSION").to_string(),
-            operation_count: 9,
-            bootstrap_millis: 0,
-            settings_millis: 0,
-            first_ocr_millis: None,
-            operation_millis: None,
-            ocr_code: None,
-            ocr_source: None,
-            identity_crop: None,
-            applied_steps: None,
-            undone_steps: None,
-        };
+        write_lines_pdf(
+            &source.join("scan.pdf"),
+            &[&format!("{CODE} smoke fixture")],
+        )
+        .unwrap();
+        let (_, applied, undone) =
+            run_scan_operation_fixture(fixture.path(), &SmokeFixtureOcr).unwrap();
 
-        run_scan_operation_fixture(fixture.path(), &mut report, &SmokeFixtureOcr).unwrap();
-
-        assert_eq!(report.operation_count, 9);
-        assert!(report.applied_steps.unwrap() > 0);
-        assert!(report.undone_steps.unwrap() > 0);
+        assert!(applied > 0);
+        assert!(undone > 0);
     }
 }

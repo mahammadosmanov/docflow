@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.16.1",
+  "currentVersion": "2.17.0",
   "releases": [
+    {
+      "version": "2.17.0",
+      "tag": "v2.17.0",
+      "date": "2026-12-25",
+      "channel": "stable",
+      "status": "current",
+      "summary": "One-click release test with automatic online results"
+    },
     {
       "version": "2.16.1",
       "tag": "v2.16.1",
       "date": "2026-12-25",
       "channel": "stable",
-      "status": "current",
+      "status": "superseded",
       "summary": "Scanned RFI No. pictures are visible again in the scan previews"
     },
     {

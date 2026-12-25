@@ -8,8 +8,8 @@ use crate::ocr_cache::ENTRY_DISPLAY_LIMIT;
 
 mod sanitize;
 mod validate;
-pub(crate) use sanitize::sanitize_value;
 use sanitize::*;
+pub(crate) use sanitize::{contains_private_path, sanitize_value};
 pub(crate) use validate::validate_bundle_content;
 
 pub(crate) const MAX_BUNDLE_BYTES: usize = 32 * 1024;

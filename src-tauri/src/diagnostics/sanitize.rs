@@ -110,7 +110,7 @@ pub(super) fn is_path_key(key: &str) -> bool {
         )
 }
 
-pub(super) fn contains_private_path(text: &str) -> bool {
+pub(crate) fn contains_private_path(text: &str) -> bool {
     let trimmed = text.trim();
     let lower = trimmed.to_ascii_lowercase();
     if lower.starts_with("file://")

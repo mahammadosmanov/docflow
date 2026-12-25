@@ -14,11 +14,13 @@ use crate::{
     credentials::StoredSession,
     errors::BackendError,
     http::{HttpResponse, JsonHttp},
+    self_test::{SelfTestReport, SelfTestStatus},
 };
 
 const MAX_HISTORY_LIMIT: usize = 100;
 const MAX_ID_CHARS: usize = 128;
 const MAX_SUMMARY_CHARS: usize = 500;
+const MAX_SELF_TEST_CHARS: usize = 8_000;
 
 pub struct CloudHistory {
     auth: Arc<AuthService>,
@@ -62,7 +64,8 @@ impl CloudHistory {
             });
         };
         let path = format!(
-            "/rest/v1/history?select=id,created_at,op_id,applied,failed,journal_id,undone,user_email&order=created_at.desc&limit={limit}"
+            "/rest/v1/history?select=id,created_at,op_id,applied,failed,journal_id,undone,user_email&op_id=neq.{}&order=created_at.desc&limit={limit}",
+            crate::self_test::OPERATION_ID
         );
         let response = match self.request("GET", &path, &session, &[], None) {
             Ok(response) => response,
@@ -124,6 +127,32 @@ impl CloudHistory {
         {
             return false;
         }
+        self.insert(op_id, applied, failed, journal_id, summary, now)
+    }
+
+    /// Stores a release test report as one history row (ADR 0068). It is never a journal.
+    pub fn push_self_test(&self, report: &SelfTestReport, now: i64) -> bool {
+        let summary = report.summary();
+        bounded(&summary, MAX_SELF_TEST_CHARS)
+            && self.insert(
+                crate::self_test::OPERATION_ID,
+                report.count(SelfTestStatus::Passed),
+                report.count(SelfTestStatus::Failed),
+                &report.run_id,
+                &summary,
+                now,
+            )
+    }
+
+    fn insert(
+        &self,
+        op_id: &str,
+        applied: u64,
+        failed: u64,
+        journal_id: &str,
+        summary: &str,
+        now: i64,
+    ) -> bool {
         let Ok(session) = self.auth.session_for_cloud(now) else {
             return false;
         };

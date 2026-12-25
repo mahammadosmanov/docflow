@@ -69,6 +69,7 @@ and versioned with the code they govern.
 | Exact canonical PDF and bottom-right OTHERS cell as sole Worley authority | Retired by ADR 0060 | [`adr/0021-exact-others-worley-evidence.md`](adr/0021-exact-others-worley-evidence.md) |
 | Existing PCU FINAL RFI as authority for its separate Worley status cell | Accepted | [`adr/0022-pcu-final-worley-projection.md`](adr/0022-pcu-final-worley-projection.md) |
 | Successful guarded RFI Log plan as source for a separate unsent Outlook reply plan | Retired by ADR 0060 | [`adr/0023-rfi-log-to-outlook-reply-handoff.md`](adr/0023-rfi-log-to-outlook-reply-handoff.md) |
+| One-click release test with online results | Accepted | [`adr/0068-one-click-release-test.md`](adr/0068-one-click-release-test.md) |
 | Retire selected RFI operations and background automation | Accepted | [`adr/0060-retire-rfi-operations.md`](adr/0060-retire-rfi-operations.md) |
 | Compare template draft revisions on every write | Accepted for local testing | [`adr/0061-template-draft-revisions.md`](adr/0061-template-draft-revisions.md) |
 

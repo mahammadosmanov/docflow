@@ -36,6 +36,7 @@ import type {
   RecoveryPayload,
   ReviewItem,
   RfiDashboardResult,
+  SelfTestReport,
 } from "../types";
 
 /** Browser-only bridge used by component tests and visual development. */
@@ -44,6 +45,7 @@ export class MockBridge implements Bridge {
   private prefs: AppPrefs = { ...defaultPrefs };
   private params: Record<string, unknown> = {};
   private presets: Record<string, OperationPreset[]> = {};
+  private selfTest: SelfTestReport | null = null;
   private readonly plans: MockPlanState = {
     printPlan: null,
     fileGroupPlan: null,
@@ -240,6 +242,30 @@ export class MockBridge implements Bridge {
           mediaType: "application/x-ndjson",
           content: "",
         };
+        break;
+      case "selfTest/status":
+        result = { version: "demo", running: false, report: this.selfTest };
+        break;
+      case "selfTest/run":
+        onProgress?.({ phase: "self_test", done: 0, total: 2, subject: "settings" });
+        this.selfTest = {
+          schema: 1,
+          runId: "demo-run",
+          version: "demo",
+          os: "demo",
+          arch: "demo",
+          startedAt: "2026-12-25T00:00:00Z",
+          checks: [
+            { id: "settings", status: "passed", millis: 12, detail: "operations=9" },
+            { id: "excel", status: "skipped", millis: 0, detail: "windows_only" },
+          ],
+          uploaded: false,
+        };
+        result = { report: this.selfTest, identityImage: null };
+        break;
+      case "selfTest/submit":
+        if (this.selfTest) this.selfTest = { ...this.selfTest, uploaded: true };
+        result = { version: "demo", running: false, report: this.selfTest };
         break;
       case "engine/preview":
         result = previewOperation(this.plans, params, onProgress);

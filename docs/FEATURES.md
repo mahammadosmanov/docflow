@@ -83,6 +83,12 @@ For one run only, use the exceptions field on the form instead (ADR 0059).
   The first update-capable release must be installed manually once. macOS
   updater delivery is not active until its release package is verified.
 
+- **Release test** (ADR 0068): an admin starts all checks with one click after an
+  update. They cover settings, OCR with Apply and Undo, scanned RFI No. pictures,
+  file grouping, OneDrive, repeated folder scans, large folders, RFI Log and
+  Follow Up writing, opening those files in Excel, printers, the cloud and
+  pictures on screen. The test uses only its own temporary files and prints
+  nothing. The result is sent automatically, without document names or paths.
 - Generic schema-driven forms, remembered safe values, typed presets, compact
   multi-row editing, all/selection actions, search/filter, and keyboard shortcuts.
 - Fast RFI Scan requires a visible cover form and matching RFI identities at

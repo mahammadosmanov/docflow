@@ -149,6 +149,30 @@ export interface ActivityLogExport {
   content: string;
 }
 
+export interface SelfTestCheck {
+  id: string;
+  status: "passed" | "failed" | "skipped";
+  millis: number;
+  detail: string;
+}
+
+export interface SelfTestReport {
+  schema: number;
+  runId: string;
+  version: string;
+  os: string;
+  arch: string;
+  startedAt: string;
+  checks: SelfTestCheck[];
+  uploaded: boolean;
+}
+
+export interface SelfTestState {
+  version: string;
+  running: boolean;
+  report: SelfTestReport | null;
+}
+
 export interface SupportBundlePreview {
   cacheStats?: {
     entries: number | null;

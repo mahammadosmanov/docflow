@@ -46,6 +46,7 @@ import { useSupportDiagnostics } from "./useSupportDiagnostics";
 
 
 import { ChoiceGrid, SettingsGroup } from "./SettingsParts";
+import { ReleaseTest } from "./ReleaseTest";
 import { FollowUpExceptionsSettings } from "./FollowUpExceptionsSettings";
 import { UpdateNotice } from "../components/UpdateNotice";
 
@@ -248,6 +249,7 @@ export function SettingsScreen({
         <SettingsGroup id="updates" title={s.t("prefs.updates")} icon={<Monitor />} help={s.t("prefs.updates.help")}>
           <UpdateNotice bridge={bridge} s={s} inline />
         </SettingsGroup>
+        {auth.isAdmin && <ReleaseTest bridge={bridge} s={s} />}
         <SettingsGroup
           id="support"
           title={s.t("prefs.support.title")}

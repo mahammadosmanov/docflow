@@ -1,0 +1,52 @@
+.release-test {
+  margin-bottom: calc(18px * var(--space));
+  padding: calc(14px * var(--space)) clamp(16px, 2vw, 26px);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.release-test p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+.release-test-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.release-test-head > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.release-test summary {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.release-test ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.release-test li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding-block: 4px;
+  font-size: var(--text-sm);
+}
+.release-test li b {
+  font-weight: 600;
+}
+.release-test li[data-status="skipped"] {
+  color: var(--muted);
+}
+.release-test li small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}

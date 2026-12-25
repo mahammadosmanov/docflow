@@ -130,6 +130,14 @@ impl BackendRouter {
                 self.template_file(method, params).await
             }
             BackendMethod::TemplatesSuggestFromCopies => self.template_copies(params).await,
+            BackendMethod::SelfTestRun => {
+                self.run_native("self test task failed", move |native| {
+                    native.run_self_test(params, |event| {
+                        let _ = progress.send(event);
+                    })
+                })
+                .await
+            }
             BackendMethod::RfiPrintFind => {
                 self.run_native("RFI document discovery failed", move |native| {
                     native.find_rfi_print_files(params)

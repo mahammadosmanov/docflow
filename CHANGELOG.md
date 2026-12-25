@@ -5,6 +5,18 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.17.0 - 2026-12-25
+
+### Added
+
+- Test an installed version with one click. An admin sees **Release test** on Home until the version has passed, and always in Settings. It checks OCR with Apply and Undo, scanned RFI No. pictures, file grouping, OneDrive, repeated folder scans, large folders, RFI Log and Follow Up writing, opening those files in Excel, printers, the cloud and pictures on screen.
+- Send the test result automatically, without document names or paths. An unsent result is kept and sent later.
+- Read the results with `node tools/self_test_reports.mjs`. **Requires `docs/supabase_self_tests.sql` on the database.** Testing and sending work without it.
+
+### Changed
+
+- The package smoke test runs the same checks, so a Windows package that fails one cannot be published.
+
 ## 2.16.1 - 2026-12-25
 
 ### Fixed

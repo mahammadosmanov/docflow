@@ -48,6 +48,12 @@ pub(crate) enum BackendMethod {
     AuthListUsers,
     #[serde(rename = "auth/setFlags")]
     AuthSetFlags,
+    #[serde(rename = "selfTest/status")]
+    SelfTestStatus,
+    #[serde(rename = "selfTest/run")]
+    SelfTestRun,
+    #[serde(rename = "selfTest/submit")]
+    SelfTestSubmit,
     #[serde(rename = "engine/preview")]
     EnginePreview,
     #[serde(rename = "engine/apply")]
@@ -126,7 +132,7 @@ pub(crate) enum MethodOwner {
 }
 
 impl BackendMethod {
-    pub(crate) const ALL: [Self; 58] = [
+    pub(crate) const ALL: [Self; 61] = [
         Self::AppBootstrap,
         Self::UpdateCheck,
         Self::UpdateInstall,
@@ -150,6 +156,9 @@ impl BackendMethod {
         Self::SupportDiagnostics,
         Self::SupportCopyDiagnostics,
         Self::SupportActivityLog,
+        Self::SelfTestStatus,
+        Self::SelfTestRun,
+        Self::SelfTestSubmit,
         Self::EnginePreview,
         Self::EngineApply,
         Self::EngineCancel,
@@ -208,6 +217,9 @@ impl BackendMethod {
             Self::SupportDiagnostics => "support/diagnostics",
             Self::SupportCopyDiagnostics => "support/copyDiagnostics",
             Self::SupportActivityLog => "support/activityLog",
+            Self::SelfTestStatus => "selfTest/status",
+            Self::SelfTestRun => "selfTest/run",
+            Self::SelfTestSubmit => "selfTest/submit",
             Self::AuthSignIn => "auth/signIn",
             Self::AuthSignUp => "auth/signUp",
             Self::AuthSignOut => "auth/signOut",

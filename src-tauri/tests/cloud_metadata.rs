@@ -9,6 +9,7 @@ use docflow_lib::{
     credentials::{CredentialError, CredentialStore, StoredSession},
     fs_ops::file_sha256,
     http::{HttpError, HttpResponse, JsonHttp},
+    self_test::{SelfTestCheck, SelfTestReport, SelfTestStatus},
     settings::SettingsStore,
 };
 use serde_json::{Value, json};
@@ -299,4 +300,63 @@ fn cloud_mutations_send_metadata_only_as_the_authenticated_owner() {
             .expect("patch object")
             .contains_key("user_id")
     );
+}
+
+#[test]
+fn a_release_test_report_is_one_row_without_paths_and_stays_out_of_history() {
+    let now = 1_800_000_000_i64;
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let http = Arc::new(FixtureHttp::new(vec![
+        HttpResponse::from_json(
+            200,
+            &json!([{"id": "user-id", "email": "e@example.com", "allowed": true, "is_admin": true}]),
+        ),
+        HttpResponse::from_json(201, &json!(null)),
+        HttpResponse::from_json(200, &json!([])),
+    ]));
+    let cloud = CloudHistory::new(
+        restored_auth(&directory, http.clone(), now),
+        http.clone(),
+        AuthConfig::new("http://supabase.test", "publishable"),
+        directory.path().join("journal"),
+    );
+    let check = |id: &str, status| SelfTestCheck {
+        id: id.to_string(),
+        status,
+        millis: 7,
+        detail: "ok".to_string(),
+    };
+    let report = SelfTestReport {
+        schema: 1,
+        run_id: "run-1".to_string(),
+        version: "2.17.0".to_string(),
+        os: "windows".to_string(),
+        arch: "x86_64".to_string(),
+        started_at: "2026-12-25T00:00:00Z".to_string(),
+        checks: vec![
+            check("settings", SelfTestStatus::Passed),
+            check("excel", SelfTestStatus::Failed),
+            check("onedrive", SelfTestStatus::Skipped),
+        ],
+        uploaded: false,
+    };
+
+    assert!(cloud.push_self_test(&report, now));
+    cloud.list(10, now).expect("history");
+
+    let requests = http.requests.lock().expect("request lock");
+    let push = &requests[1];
+    assert_eq!(push.method, "POST");
+    assert!(push.url.ends_with("/rest/v1/history"));
+    assert_eq!(push.body["op_id"], "app.self_test");
+    assert_eq!(push.body["journal_id"], "run-1");
+    assert_eq!(
+        (&push.body["applied"], &push.body["failed"]),
+        (&json!(1), &json!(1))
+    );
+    let summary: Value = serde_json::from_str(push.body["summary"].as_str().expect("summary"))
+        .expect("the summary is JSON");
+    assert_eq!(summary["version"], "2.17.0");
+    assert_eq!(summary["checks"][1], json!(["excel", "failed", 7, "ok"]));
+    assert!(requests[2].url.contains("op_id=neq.app.self_test"));
 }

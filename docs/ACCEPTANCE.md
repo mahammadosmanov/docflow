@@ -38,6 +38,13 @@ Status values: **Pending**, **Passed**, **Failed**, **Blocked**, **Retired**.
 | 25 | Template editing: admin grants an editor, editor creates a template from a real `.docx`, saves a draft, publishes, and a second user receives it; a non-editor sees no edit controls and Supabase refuses its writes (ADR 0055) | Cloud | Pending | | | |
 | 26 | Template generation on Windows: RFI cover from a published template with the live RFI Log, preset and edits in Preview, output opened in Word with layout intact, rerun refuses to overwrite, Undo removes the file (ADR 0055) | Windows / Word | Pending | | | |
 
+## Release test
+
+After each update, **Release test** in the app (ADR 0068) gives native evidence
+with invented files for parts of rows 1, 3, 4, 13, 14, 16 and 19. Read it with
+`node tools/self_test_reports.mjs <version>`. It does not pass a row by itself:
+real workbooks, the real folder tree, Outlook messages and paper stay separate.
+
 ## Order of work
 
 Clear rows 1, 13, 16, 19, and 4 first: they cover the most-used operations

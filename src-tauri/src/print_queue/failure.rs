@@ -40,6 +40,11 @@ pub struct PrintFailure {
 }
 
 impl PrintFailure {
+    #[cfg(target_os = "windows")]
+    pub(crate) fn diagnostic_detail(&self) -> Option<&str> {
+        self.diagnostic_detail.as_deref()
+    }
+
     fn new(
         kind: PrintFailureKind,
         message: impl Into<String>,

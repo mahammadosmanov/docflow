@@ -260,6 +260,11 @@ requirement IDs so code, tests, decisions, and releases can be traced.
   up to 512 MiB. It returns page count, encrypted status, optional range
   validity, and rotations for at most the first 100 pages. It does not write
   files. This metadata view does not establish native acceptance.
+- **DF-039 — One-click release test:** An admin can run every built-in check of
+  the installed version with one click. Checks use only invented files, remove
+  them, print nothing and never change the user's data or journal. The pathless
+  report is sent automatically and kept for a later retry when offline. The
+  package smoke runs the same checks.
 - **DF-033 — Follow Up generated row remarks:** Restored by ADR 0047 in a new format (supersedes the retirement in ADR 0028).
   `rfi.follow_up_sync` never writes worksheet Remarks cells. RFI Log REMARKS
   remain read-only source evidence for Worley Signed/Not Signed status.

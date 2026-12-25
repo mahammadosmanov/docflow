@@ -43,6 +43,7 @@ pub mod rfi_follow_up;
 pub mod rfi_log;
 pub mod rfi_system_sync;
 pub mod scan_index;
+pub mod self_test;
 pub mod settings;
 pub mod smoke;
 pub mod template_documents;

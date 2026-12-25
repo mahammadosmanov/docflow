@@ -529,6 +529,8 @@ impl NativeBackend {
                 let request: HistoryParams = decode(params)?;
                 encode(self.cloud.list(request.limit.unwrap_or(50), now())?)
             }
+            BackendMethod::SelfTestStatus => self.self_test_status(params),
+            BackendMethod::SelfTestSubmit => self.submit_self_test(params),
             BackendMethod::RecoveryList => {
                 decode_empty(params)?;
                 encode(self.recovery()?)
@@ -661,6 +663,7 @@ mod preview;
 mod preview_rfi;
 mod preview_steps;
 mod review_page;
+mod self_test;
 mod session;
 mod signed_comparison;
 pub(crate) use free::*;

@@ -44,6 +44,13 @@ validity, and rotations for at most the first 100 pages. The range is optional;
 an empty range returns no range status. Encrypted PDFs have no range status.
 Both commands are read-only and do not create or modify files.
 
+`selfTest/status`, `selfTest/run` and `selfTest/submit` serve the release test
+(ADR 0068) and require an admin. `run` accepts no input, reports `self_test`
+progress with a check ID as subject, and returns the report with one bounded PNG
+data URL. `submit` accepts `{runId,screen}` with four display facts, adds the
+screen check once and sends the report. `status` returns the last local report
+and retries an unsent one. A second run is refused while one is active.
+
 Outlook Reply All, the three status-sync workflows, Action Queue, and unattended
 replica publication have no active command routes. Existing journal recovery
 and the independent Batch Print queue remain supported.

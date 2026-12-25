@@ -20,7 +20,8 @@ use crate::{
     cap_fs::AnchoredPath,
     platform::{
         excel::{
-            ExcelExportPipeline, ExcelExportRequest, ExportedWorksheetPdf, WorksheetPdfExporter,
+            ControlledPdfSubmitter, ExcelExportPipeline, ExcelExportRequest, ExportedWorksheetPdf,
+            WorksheetPdfExporter,
         },
         excel_windows_contract::{
             AnchoredWorkbookSourcePolicy, ComObject, ComOperation, ComPlanRequest, ComValue,
@@ -116,13 +117,22 @@ impl WorksheetPdfExporter for WindowsExcelExporter {
 }
 
 pub(crate) fn production_excel_pipeline() -> Arc<ExcelExportPipeline> {
-    Arc::new(ExcelExportPipeline::new(
+    Arc::new(excel_pipeline_with(Arc::new(
+        super::printing::WindowsControlledPdfSubmitter,
+    )))
+}
+
+/// The production Excel export with another receiver for the exported page.
+pub(crate) fn excel_pipeline_with(
+    submitter: Arc<dyn ControlledPdfSubmitter>,
+) -> ExcelExportPipeline {
+    ExcelExportPipeline::new(
         Arc::new(AnchoredWorkbookSourcePolicy::new(
             WindowsZoneIdentifierReader,
         )),
         Arc::new(WindowsExcelExporter),
-        Arc::new(super::printing::WindowsControlledPdfSubmitter),
-    ))
+        submitter,
+    )
 }
 
 fn bounded_path(path: &std::path::Path) -> Result<String, PrintFailure> {

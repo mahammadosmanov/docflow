@@ -53,6 +53,7 @@ import { getOperationCategory, type OperationCategory } from "../lib/operationCa
 import { CodeTexture } from "../components/PixelCanvas";
 import { HomeStatus } from "./HomeStatus";
 import { PdfInspector } from "./PdfInspector";
+import { ReleaseTest } from "./ReleaseTest";
 import type { RfiEvidenceState } from "./useRfiEvidence";
 
 function getOperationIcon(id: string) {
@@ -319,6 +320,7 @@ export function HomeScreen({
           s={s}
           onOpen={() => navigate({ name: "recovery" })}
         />
+        {bootstrap.auth.isAdmin && <ReleaseTest bridge={bridge} s={s} quiet />}
         <HomeStatus
           evidence={evidence}
           s={s}
