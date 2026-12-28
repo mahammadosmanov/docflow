@@ -1,5 +1,44 @@
 use super::*;
 
+/// Blocks written in a tag as `PCS-04`, `PCS/04` or `PCS 04`, in the sheet's spelling.
+/// shortcut: a range such as `PCS-07 - PCS-09` names only its ends, expand it if the Log uses one
+pub(in crate::rfi_follow_up) fn pcs_blocks(tag: &str) -> BTreeSet<String> {
+    static BLOCK: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"PC[SU][-/ ]?0*([0-9]{1,3})\b").expect("static regex is valid")
+    });
+    BLOCK
+        .captures_iter(&normalize_code_text(tag))
+        .map(|captures| format!("PCS-{:0>2}", &captures[1]))
+        .collect()
+}
+
+pub(in crate::rfi_follow_up) fn ele_named_blocks(record: &SourceRecord) -> BTreeSet<String> {
+    record
+        .contexts
+        .iter()
+        .flat_map(|context| pcs_blocks(&context.tag))
+        .collect()
+}
+
+/// For an MV cable RFI: whether every named block has a matched row. `None` for other
+/// ELE routes and when two rows carry the same block.
+pub(in crate::rfi_follow_up) fn ele_block_coverage(
+    sheet: &WorksheetData,
+    candidates: &[(String, u32, u32, u32)],
+    record: &SourceRecord,
+) -> Option<bool> {
+    if route_clause(record) != Some(("ELE", "2.6 MV")) || candidates.is_empty() {
+        return None;
+    }
+    let mut matched = BTreeSet::new();
+    for (_, row, _, _) in candidates {
+        if !matched.insert(normalized_location(&sheet.cell(*row, 1)?.value)) {
+            return None;
+        }
+    }
+    Some(matched.len() == ele_named_blocks(record).len())
+}
+
 pub(in crate::rfi_follow_up) struct SignedDestinationCoverage {
     pub(in crate::rfi_follow_up) valid: bool,
     pub(in crate::rfi_follow_up) missing_contexts: bool,
@@ -109,6 +148,12 @@ pub(in crate::rfi_follow_up) fn signed_destination_coverage(
         return SignedDestinationCoverage {
             valid: true,
             missing_contexts: matched_pairs.len() < source_pairs.len(),
+        };
+    }
+    if let Some(complete) = ele_block_coverage(sheet, candidates, record) {
+        return SignedDestinationCoverage {
+            valid: true,
+            missing_contexts: !complete,
         };
     }
     SignedDestinationCoverage {

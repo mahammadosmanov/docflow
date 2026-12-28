@@ -83,7 +83,9 @@ requirement IDs so code, tests, decisions, and releases can be traced.
   `ELE-6.2.5.3`, matched by one exact `PCS-` Tag No to target Block. It updates
   an existing RFI or fills a safe empty RFI/status pair in a matching prepared
   target row. `ELE-0005` / `ELE-5.1.6` uses stable random allocation to A4 or
-  A12/1 regardless of location (ADR 0062). Other pairs remain unchanged. It creates no
+  A12/1 regardless of location (ADR 0062). Cable-type columns, the `ELE-5.2.8`
+  and `ELE-6.2.5.5` routes and `Signed By Worley ELE` follow ADR 0069. Other
+  pairs remain unchanged. It creates no
   ELE rows or sections.
 - **DF-034 — Bounded S5 recovery capacity:** retained S5 recovery files are
   limited to 256 files and 8 GiB of logical charge across the workbook parent

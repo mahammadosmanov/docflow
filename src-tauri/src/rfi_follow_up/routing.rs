@@ -12,6 +12,7 @@ pub(super) fn signed_route_clause(
         ("MEC", "3.5") => Some(("Signed By Worley MEC", "3.5", "MEC")),
         ("MEC", "3.1") => Some(("Signed By Worley MEC", "3.1", "MEC")),
         ("MEC", "3.2") => Some(("Signed By Worley MEC", "3.2", "MEC")),
+        ("ELE", clause) => Some(("Signed By Worley ELE", clause, "ELE")),
         _ => None,
     }
 }
@@ -47,9 +48,13 @@ pub(super) fn default_route_col(sheet: &str, clause: &str) -> u32 {
         ("MEC", "3.5") => 14,
         ("MEC", "3.1") => 16,
         ("MEC", "3.2") => 18,
-        ("ELE", "1.6") => 2,
-        ("ELE", "2.6") => 4,
-        ("ELE", "2.5.3") => 6,
+        ("ELE", "1.6" | "1.6 DC") => 2,
+        ("ELE", "1.6 LV") => 4,
+        ("ELE", "1.6 MV") => 6,
+        ("ELE", "2.6" | "2.6 LV") => 8,
+        ("ELE", "2.6 MV") => 10,
+        ("ELE", "2.5.3") => 12,
+        ("ELE", "2.5.6") => 14,
         _ => 3,
     }
 }
@@ -61,6 +66,10 @@ pub(super) fn default_signed_col(sheet: &str, clause: &str) -> (u32, u32) {
         ("Signed By Worley MEC", "3.5") => (8, 9),
         ("Signed By Worley MEC", "3.1") => (10, 11),
         ("Signed By Worley MEC", "3.2") => (12, 13),
+        ("Signed By Worley ELE", clause) => {
+            let column = default_route_col("ELE", clause);
+            (column, column + 1)
+        }
         _ => (3, 4),
     }
 }
@@ -256,7 +265,8 @@ pub(super) fn row_matches(
     target_workbook: &WorkbookData,
 ) -> bool {
     if sheet_name == "ELE" {
-        if intended_lifecycle_route(record) == Some(("ELE", "1.6")) {
+        let clause = route_clause(record).map_or("", |(_, clause)| clause);
+        if clause.starts_with("1.6") {
             // ADR 0062: stable pseudo-random allocation across repeated previews.
             use sha2::{Digest, Sha256};
             let bit = Sha256::digest(record.short_rfi.as_bytes())[0] & 1;
@@ -264,6 +274,12 @@ pub(super) fn row_matches(
             return sheet
                 .cell(row, 1)
                 .is_some_and(|cell| cell.value.trim().eq_ignore_ascii_case(block));
+        }
+        // One MV cable RFI lists every block it covers (`PCS/04 - PCS/05 - PCS/06`).
+        if clause == "2.6 MV" {
+            return sheet.cell(row, 1).is_some_and(|cell| {
+                ele_named_blocks(record).contains(&normalized_location(&cell.value))
+            });
         }
         let tags = record
             .contexts
@@ -329,6 +345,7 @@ pub(super) fn row_matches_context(
             let whole = normalized_location(&context.tag);
             (tags.len() == 1 && tags[0].starts_with("PCS-") && cell(1) == tags[0])
                 || (!whole.is_empty() && cell(1) == whole)
+                || pcs_blocks(&context.tag).contains(&cell(1))
         }
         "MEC" => {
             let target_sections = normalized_parts(&cell(4));

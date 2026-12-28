@@ -24,6 +24,8 @@ pub(super) struct SourceRecord {
     pub(super) state: Option<LogState>,
     pub(super) excluded_civ_pcs: bool,
     pub(super) worley_signed: bool,
+    /// DC, LV or MV for ELE cable items, when the Log names exactly one (ADR 0069).
+    pub(super) cable: Option<&'static str>,
     pub(super) contexts: Vec<SourceRouteContext>,
     pub(super) evidence: Vec<SourceStatusEvidence>,
 }
@@ -236,8 +238,10 @@ pub(super) fn scan_source_records(
                             .map(|(discipline, number)| (discipline.as_str(), number.as_str())),
                         normalize_code_text(&item).as_str(),
                     ),
-                    (Some(("ELE", "0005")), "ELE-5.1.6" | "ELE-5.2.6")
-                        | (Some(("ELE", "0006")), "ELE-6.2.5.3")
+                    (
+                        Some(("ELE", "0005")),
+                        "ELE-5.1.6" | "ELE-5.2.6" | "ELE-5.2.8"
+                    ) | (Some(("ELE", "0006")), "ELE-6.2.5.3" | "ELE-6.2.5.5")
                 )
             {
                 continue;
@@ -266,6 +270,11 @@ pub(super) fn scan_source_records(
                 && split_values(&context.tag)
                     .iter()
                     .any(|tag| normalize_code_text(tag).starts_with("PCS-"));
+            let cable = if discipline == "ELE" {
+                ele_cable(&item, &context)
+            } else {
+                None
+            };
             let incoming = SourceRecord {
                 canonical_rfi: canonical_rfi.clone(),
                 short_rfi,
@@ -274,6 +283,7 @@ pub(super) fn scan_source_records(
                 state: log_state(&status),
                 excluded_civ_pcs,
                 worley_signed: mapped_follow_up_status(&remarks) == "Signed",
+                cable,
                 contexts: vec![context],
                 evidence: vec![evidence],
             };
@@ -288,7 +298,14 @@ pub(super) fn approved_sheet(name: &str) -> bool {
     let norm = name.trim().to_uppercase();
     matches!(
         norm.as_str(),
-        "CIV" | "MEC" | "ELE" | "PCU" | "ROAD" | "SIGNED BY WORLEY CIV" | "SIGNED BY WORLEY MEC"
+        "CIV"
+            | "MEC"
+            | "ELE"
+            | "PCU"
+            | "ROAD"
+            | "SIGNED BY WORLEY CIV"
+            | "SIGNED BY WORLEY MEC"
+            | "SIGNED BY WORLEY ELE"
     )
 }
 
@@ -315,7 +332,11 @@ pub(super) fn extract_header_clause(
                     .next_back()
                     .unwrap_or(m.as_str())
                     .trim();
-                return Some(last.to_string());
+                // ELE repeats one clause per cable type: `(1.6) DC CABLE`, `(1.6) LV CABLE`.
+                return Some(match cable_types(text).as_slice() {
+                    [cable] => format!("{last} {cable}"),
+                    _ => last.to_string(),
+                });
             }
             if let Some(caps) = CLAUSE_WORD.captures(text)
                 && let Some(m) = caps.get(1)

@@ -84,6 +84,36 @@ fn unsafe_signed_slot_row(
     }
 }
 
+/// ADR 0056 for `Signed By Worley ELE`: copies outside the cells the Log pins are
+/// removed, but only when every cell involved is safe to edit.
+fn remove_other_ele_copies(
+    slots: &mut SlotMap,
+    sheet_name: &str,
+    candidate_keys: &[SlotKey],
+    code: &String,
+) {
+    let others = slots
+        .iter()
+        .filter(|(key, slot)| {
+            key.0 == sheet_name && slot.codes.contains(code) && !candidate_keys.contains(key)
+        })
+        .map(|(key, _)| key.clone())
+        .collect::<Vec<_>>();
+    if candidate_keys
+        .iter()
+        .chain(&others)
+        .any(|key| slots[key].unsafe_reason.is_some())
+    {
+        return;
+    }
+    for key in others {
+        if let Some(slot) = slots.get_mut(&key) {
+            slot.codes.retain(|existing| existing != code);
+            slot.changed_rfis.insert(code.clone());
+        }
+    }
+}
+
 /// Routes one signed-by record onto its target slots or queues a manual-review row.
 pub(super) fn place_signed_record<'a>(
     record: &'a SourceRecord,
@@ -111,6 +141,10 @@ pub(super) fn place_signed_record<'a>(
                 || (l.clause.is_none()
                     && l.rfi_column == default_signed_col(target_sheet, target_clause).0))
     });
+    // An ELE record without a matching column is already reported by its lifecycle pass.
+    if match_layout == "ELE" && matching_layout.is_none() {
+        return Ok(());
+    }
     let final_review_id = format!("rfi-follow-up-unmapped:{}", record.canonical_rfi);
     if record.state.is_none() {
         queue_unplaced_final_review(
@@ -156,17 +190,20 @@ pub(super) fn place_signed_record<'a>(
         .map(|(key, _)| key.clone())
         .collect::<Vec<_>>();
     let candidate_count = candidate_keys.len();
+    let coverage = signed_destination_coverage(sheet_name, matching_sheet, &candidate_keys, record);
+    if match_layout == "ELE" && candidate_count > 0 && coverage.valid && !coverage.missing_contexts
+    {
+        remove_other_ele_copies(slots, sheet_name, &candidate_keys, &record.canonical_rfi);
+    }
     let has_unrelated_placement = slots.iter().any(|(key, slot)| {
         key.0 == sheet_name
-            && key.2 == rfi_column
-            && key.3 == status_column
+            && (match_layout == "ELE" || key.2 == rfi_column && key.3 == status_column)
             && slot.codes.contains(&record.canonical_rfi)
             && !candidate_keys.contains(key)
     });
     if candidate_count == 0 {
         return Ok(());
     }
-    let coverage = signed_destination_coverage(sheet_name, matching_sheet, &candidate_keys, record);
     let can_process_candidates = !has_unrelated_placement && coverage.valid;
     if can_process_candidates {
         for candidate_key in &candidate_keys {
@@ -204,7 +241,7 @@ pub(super) fn place_signed_record<'a>(
                     .all(|code| {
                         records.get(code).is_some_and(|existing| {
                             existing.itp == record.itp
-                                && item_clause(&existing.item) == item_clause(&record.item)
+                                && route_clause(existing) == route_clause(record)
                         })
                     });
                 if !compatible {

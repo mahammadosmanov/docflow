@@ -74,6 +74,7 @@ fn current_workbooks_produce_a_bounded_guarded_follow_up_plan() {
                 | "Road"
                 | "Signed By Worley CIV"
                 | "Signed By Worley MEC"
+                | "Signed By Worley ELE"
         )));
         assert!(!updates.contains_key("POT test"));
         assert!(!updates.contains_key("STAT"));

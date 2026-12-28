@@ -297,7 +297,7 @@ status cannot authorize a shared-cell status write for that RFI or any other
 RFI represented by the same cell.
 
 The eligible Follow Up sheets are exactly `CIV`, `MEC`, `ELE`, `PCU`, `Road`,
-`Signed By Worley CIV`, and `Signed By Worley MEC`. The Signed By sheets and the
+`Signed By Worley CIV`, `Signed By Worley MEC`, and `Signed By Worley ELE`. The Signed By sheets and the
 current PCU FINAL `Signed by Worley` column receive only FINAL behavior and use
 the exact `Signed by Worley` REMARKS line, except CIV source RFIs tagged `PCS-`
 which are excluded by the rule above. Existing FINAL rows are recalculated
@@ -317,7 +317,10 @@ by stable RFI identity, ignoring source location and tags (ADR 0062). For other
 ELE groups match one exact `PCS-` Tag No to the target `Block`. Update status only
 when that RFI already exists in its routed column, or fill a safe empty
 RFI/status pair in its matching prepared row. Never create an ELE row or
-section. Do not route other ELE ITP/item pairs. Unsupported ELE
+section. When the workbook splits ELE by cable type,
+[ADR 0069](adr/0069-ele-follow-up-cable-columns.md) selects the DC, LV or MV
+column, adds `ELE-5.2.8` (MV cable) and `ELE-6.2.5.5` (transformer earthing), and
+applies the same route to `Signed By Worley ELE`. Do not route other ELE ITP/item pairs. Unsupported ELE
 records stay outside Follow Up review. `POT test`, `STAT`, `Changelog`, MEC calculated
 remarks/manual overrides, PRC, and absent ITP/item sections are never created or
 modified by this operation. A source

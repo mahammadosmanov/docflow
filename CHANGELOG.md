@@ -5,6 +5,19 @@ Versioning; `releases.json` is the machine-readable release catalog.
 
 ## Unreleased
 
+## 2.18.0 - 2026-12-28
+
+### Added
+
+- Follow Up Sync supports the new `ELE` layout: separate DC, LV and MV cable columns, and field and transformer earthing.
+- Follow Up Sync updates the new `Signed By Worley ELE` sheet.
+- MV cable protection (`ELE-5.2.8`) and transformer earthing (`ELE-6.2.5.5`) RFIs are synced. One MV cable RFI fills every PCS block it names.
+
+### Changed
+
+- A cable drum RFI whose cable type is not in the RFI Log stays in its present column. If it is not in Follow Up yet, it is shown for manual review.
+- The dependency check skips one advisory, RUSTSEC-2026-0724, for a Linux-only package that is not in the Windows or macOS app.
+
 ## 2.17.0 - 2026-12-25
 
 ### Added

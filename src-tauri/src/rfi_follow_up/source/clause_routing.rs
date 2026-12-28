@@ -1,14 +1,61 @@
 use super::*;
 
+/// The distinct cable types (DC, LV, MV) named as whole words in a text.
+pub(in crate::rfi_follow_up) fn cable_types(text: &str) -> Vec<&'static str> {
+    let upper = text.to_uppercase();
+    ["DC", "LV", "MV"]
+        .into_iter()
+        .filter(|cable| {
+            upper
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|word| word == *cable)
+        })
+        .collect()
+}
+
+/// Cable type of an ELE cable item. `5.2.6` is the LV cable test and `5.2.8` the MV
+/// cable protection unless the row names another type; a drum test (`5.1.6`) has no default.
+pub(in crate::rfi_follow_up) fn ele_cable(
+    item: &str,
+    context: &SourceRouteContext,
+) -> Option<&'static str> {
+    let named = cable_types(&format!(
+        "{} {} {}",
+        context.tag, context.area, context.location
+    ));
+    match (named.as_slice(), normalize_code_text(item).as_str()) {
+        ([cable], _) => Some(cable),
+        ([], "ELE-5.2.6") => Some("LV"),
+        ([], "ELE-5.2.8") => Some("MV"),
+        _ => None,
+    }
+}
+
 pub(in crate::rfi_follow_up) fn route_clause(
     record: &SourceRecord,
 ) -> Option<(&'static str, &'static str)> {
     let (discipline, itp) = itp_identity(&record.itp)?;
     if discipline == "ELE" {
         return match (itp.as_str(), normalize_code_text(&record.item).as_str()) {
-            ("0005", "ELE-5.1.6") => Some(("ELE", "1.6")),
-            ("0005", "ELE-5.2.6") => Some(("ELE", "2.6")),
+            ("0005", "ELE-5.1.6") => Some((
+                "ELE",
+                match record.cable {
+                    Some("DC") => "1.6 DC",
+                    Some("LV") => "1.6 LV",
+                    Some("MV") => "1.6 MV",
+                    _ => "1.6",
+                },
+            )),
+            ("0005", "ELE-5.2.6" | "ELE-5.2.8") => Some((
+                "ELE",
+                match record.cable {
+                    Some("LV") => "2.6 LV",
+                    Some("MV") => "2.6 MV",
+                    _ => "2.6",
+                },
+            )),
             ("0006", "ELE-6.2.5.3") => Some(("ELE", "2.5.3")),
+            ("0006", "ELE-6.2.5.5") => Some(("ELE", "2.5.6")),
             _ => None,
         };
     }
@@ -54,6 +101,9 @@ pub(in crate::rfi_follow_up) fn intended_lifecycle_route(
     record: &SourceRecord,
 ) -> Option<(&'static str, &'static str)> {
     let (sheet, clause) = route_clause(record)?;
+    if sheet == "ELE" {
+        return Some((sheet, clause));
+    }
     let composite_pcs_route = record.contexts.iter().any(|context| {
         let tags = normalized_parts(&context.tag);
         tags.iter().filter(|tag| tag.starts_with("PCS-")).count() == 1 && tags.len() > 1

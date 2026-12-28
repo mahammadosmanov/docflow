@@ -184,6 +184,15 @@ fn full_schema_ele_record(
     tag: &str,
     status: &str,
 ) -> String {
+    full_schema_ele_record_at(row_number, suffix, (itp, item, tag, "Site", status, ""))
+}
+
+fn full_schema_ele_record_at(
+    row_number: u32,
+    suffix: &str,
+    fields: (&str, &str, &str, &str, &str, &str),
+) -> String {
+    let (itp, item, tag, location, status, remarks) = fields;
     row(
         row_number,
         [
@@ -195,9 +204,9 @@ fn full_schema_ele_record(
             inline(&format!("E{row_number}"), item),
             inline(&format!("F{row_number}"), tag),
             inline(&format!("G{row_number}"), "North Site"),
-            inline(&format!("N{row_number}"), "Site"),
+            inline(&format!("N{row_number}"), location),
             inline(&format!("T{row_number}"), status),
-            blank(&format!("V{row_number}")),
+            inline(&format!("V{row_number}"), remarks),
         ],
     )
 }
@@ -1197,6 +1206,303 @@ fn full_sync_adds_supported_ele_rfis_including_1_6_to_matching_prepared_blank_sl
     assert_eq!(by_rfi["ELE-0055"]["target"]["rfiColumn"], 6);
     // Unsupported 0005 items stay out of scope.
     assert!(!by_rfi.contains_key("ELE-0006"));
+}
+
+const ELE_CABLE_ITP: &str = "AZE-SUN-INT-QMS-ITP-ELE-0005";
+const ELE_EARTHING_ITP: &str = "AZE-SUN-INT-QMS-ITP-ELE-0006";
+
+type EleRow<'a> = (u32, &'a str, &'a [(&'a str, &'a str, &'a str)]);
+
+/// The seven RFI/STATUS pairs shared by `ELE` and `Signed By Worley ELE` (ADR 0069).
+/// `cells` holds `(row, block, [(rfi column, rfi, status)])`; other pairs are blank.
+fn ele_cable_sheet(cells: &[EleRow]) -> String {
+    const PAIRS: [(&str, &str, &str); 7] = [
+        ("B", "C", "Verify cable drum (1.6) DC CABLE"),
+        ("D", "E", "Verify cable drum (1.6) LV CABLE"),
+        ("F", "G", "Verify cable drum (1.6) MV CABLE"),
+        ("H", "I", "Cable laying (2.5, 2.6) LV CABLE"),
+        ("J", "K", "Cable laying (2.5, 2.6) MV CABLE"),
+        ("L", "M", "(2.1, 2.4, 2.5.1, 2.5.3) FIELD"),
+        ("N", "O", "(2.2, 2.3, 2.4, 2.5.5, 2.5.6) TRANSFORMER"),
+    ];
+    let mut rows = vec![
+        row(
+            3,
+            PAIRS.map(|(rfi, _, title)| inline(&format!("{rfi}3"), title)),
+        ),
+        row(
+            4,
+            PAIRS.iter().flat_map(|(rfi, status, _)| {
+                [
+                    inline(&format!("{rfi}4"), "RFI No."),
+                    inline(&format!("{status}4"), "STATUS"),
+                ]
+            }),
+        ),
+    ];
+    for (number, block, filled) in cells {
+        let mut line = vec![inline(&format!("A{number}"), block)];
+        for (rfi, status, _) in PAIRS {
+            let (code, state) = filled
+                .iter()
+                .find(|(column, _, _)| *column == rfi)
+                .map_or(("", ""), |(_, code, state)| (*code, *state));
+            line.push(inline(&format!("{rfi}{number}"), code));
+            line.push(inline(&format!("{status}{number}"), state));
+        }
+        rows.push(row(*number, line));
+    }
+    worksheet(rows, &[])
+}
+
+fn ele_changes(review: &Value) -> std::collections::BTreeSet<(String, u64, u64, String, String)> {
+    review["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["selectable"] == true)
+        .map(|row| {
+            (
+                row["_sheet"].as_str().unwrap().to_string(),
+                row["_row"].as_u64().unwrap(),
+                row["target"]["rfiColumn"].as_u64().unwrap(),
+                row["proposedRfiNo"].as_str().unwrap().to_string(),
+                row["proposedStatus"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn full_sync_routes_ele_records_to_their_cable_and_earthing_columns_on_both_sheets() {
+    let source = full_schema_source_with_ele(
+        std::iter::empty(),
+        [
+            // ELE-0012 and ELE-0013 belong to A4 by their stable allocation (ADR 0062).
+            (
+                "0012",
+                ELE_CABLE_ITP,
+                "ELE-5.1.6",
+                "N/A",
+                "MV Drum",
+                "Completed",
+                "",
+            ),
+            (
+                "0013",
+                ELE_CABLE_ITP,
+                "ELE-5.1.6",
+                "N/A",
+                "LV Drum",
+                "Ongoing",
+                "",
+            ),
+            (
+                "0036",
+                ELE_CABLE_ITP,
+                "ELE-5.2.6",
+                "PCS-05",
+                "Site",
+                "Completed",
+                "Signed by Worley",
+            ),
+            (
+                "0063",
+                ELE_CABLE_ITP,
+                "ELE-5.2.8",
+                "PCS/05 - PCS/06",
+                "MV Cable",
+                "Completed",
+                "",
+            ),
+            (
+                "0043",
+                ELE_EARTHING_ITP,
+                "ELE-6.2.5.3",
+                "PCS-05",
+                "Site",
+                "Ongoing",
+                "",
+            ),
+            (
+                "0074",
+                ELE_EARTHING_ITP,
+                "ELE-6.2.5.5",
+                "PCS-05",
+                "Site",
+                "Completed",
+                "",
+            ),
+            // Neighbouring item without a decision: never routed.
+            (
+                "0085",
+                ELE_CABLE_ITP,
+                "ELE-5.2.7",
+                "PCS-05",
+                "LV Cable",
+                "Ongoing",
+                "",
+            ),
+        ]
+        .into_iter()
+        .zip(10..)
+        .map(
+            |((suffix, itp, item, tag, location, status, remarks), row)| {
+                full_schema_ele_record_at(row, suffix, (itp, item, tag, location, status, remarks))
+            },
+        ),
+    );
+    let blocks: &[EleRow] = &[
+        (5, "PCS-05", &[]),
+        (6, "PCS-06", &[]),
+        (7, "A4", &[]),
+        (8, "A12/1", &[]),
+    ];
+    let target = package(&[
+        ("ELE", None, ele_cable_sheet(blocks)),
+        ("Signed By Worley ELE", None, ele_cable_sheet(blocks)),
+    ]);
+
+    let review = classify(source, target).unwrap();
+    let expected = [
+        (7, 6, "ELE-0012", "Completed", "Not Signed"),
+        (7, 4, "ELE-0013", "In Progress", "Not Signed"),
+        (5, 8, "ELE-0036", "Completed", "Signed"),
+        (5, 10, "ELE-0063", "Completed", "Not Signed"),
+        (6, 10, "ELE-0063", "Completed", "Not Signed"),
+        (5, 12, "ELE-0043", "In Progress", "Not Signed"),
+        (5, 14, "ELE-0074", "Completed", "Not Signed"),
+    ]
+    .into_iter()
+    .flat_map(|(row, column, rfi, lifecycle, signed)| {
+        [("ELE", lifecycle), ("Signed By Worley ELE", signed)].map(|(sheet, status)| {
+            (
+                sheet.to_string(),
+                row,
+                column,
+                rfi.to_string(),
+                status.to_string(),
+            )
+        })
+    })
+    .collect();
+    assert_eq!(ele_changes(&review), expected, "{review}");
+}
+
+#[test]
+fn full_sync_moves_an_ele_drum_test_only_when_the_log_names_another_cable() {
+    let source = full_schema_source_with_ele(
+        std::iter::empty(),
+        [
+            // The Log names no cable: the operator's LV placement stands.
+            full_schema_ele_record_at(
+                10,
+                "0012",
+                (
+                    ELE_CABLE_ITP,
+                    "ELE-5.1.6",
+                    "N/A",
+                    "Laydown",
+                    "Completed",
+                    "",
+                ),
+            ),
+            // The Log names LV, the workbook has it under MV.
+            full_schema_ele_record_at(
+                11,
+                "0013",
+                (
+                    ELE_CABLE_ITP,
+                    "ELE-5.1.6",
+                    "N/A",
+                    "LV Drum",
+                    "Completed",
+                    "",
+                ),
+            ),
+            // No cable and no placement: reported, never guessed.
+            full_schema_ele_record_at(
+                12,
+                "0015",
+                (
+                    ELE_CABLE_ITP,
+                    "ELE-5.1.6",
+                    "N/A",
+                    "Laydown",
+                    "Completed",
+                    "",
+                ),
+            ),
+        ],
+    );
+    let sheet = |status: &str| {
+        ele_cable_sheet(&[
+            (
+                5,
+                "A4",
+                &[("D", "ELE-0012", status), ("F", "ELE-0013", status)],
+            ),
+            (6, "A12/1", &[]),
+        ])
+    };
+    let target = package(&[
+        ("ELE", None, sheet("Completed")),
+        ("Signed By Worley ELE", None, sheet("Not Signed")),
+    ]);
+
+    let review = classify(source, target).unwrap();
+    let expected = [("ELE", "Completed"), ("Signed By Worley ELE", "Not Signed")]
+        .into_iter()
+        .flat_map(|(sheet, status)| {
+            [
+                (
+                    sheet.to_string(),
+                    5,
+                    4,
+                    "ELE-0012/0013".to_string(),
+                    status.to_string(),
+                ),
+                (sheet.to_string(), 5, 6, String::new(), String::new()),
+            ]
+        })
+        .collect();
+    assert_eq!(ele_changes(&review), expected, "{review}");
+    let manual = review["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["selectable"] == false)
+        .map(|row| row["rfiNo"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(manual, ["ELE-0015"], "{review}");
+}
+
+#[test]
+fn full_sync_reports_an_mv_cable_block_that_has_no_row() {
+    let source = full_schema_source_with_ele(
+        std::iter::empty(),
+        [full_schema_ele_record_at(
+            10,
+            "0063",
+            (
+                ELE_CABLE_ITP,
+                "ELE-5.2.8",
+                "PCS/05-PCS/99",
+                "MV Cable",
+                "Completed",
+                "",
+            ),
+        )],
+    );
+    let target = package(&[("ELE", None, ele_cable_sheet(&[(5, "PCS-05", &[])]))]);
+
+    let review = classify(source, target).unwrap();
+    let rows = review["rows"].as_array().unwrap();
+    assert!(
+        rows.iter()
+            .any(|row| row["selectable"] == false && row["rfiNo"] == "ELE-0063"),
+        "{review}"
+    );
 }
 
 #[test]

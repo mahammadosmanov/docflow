@@ -150,6 +150,44 @@ fn repair_mistyped_slots(
     }
 }
 
+/// Settles the ELE cable type the Log leaves open: a drum test already placed in one
+/// cable column stays there. A workbook without cable columns ignores the type.
+fn resolve_ele_cables(
+    records: &mut BTreeMap<String, SourceRecord>,
+    layouts: &[FollowUpLayout],
+    slots: &SlotMap,
+) {
+    let split_by_cable = layouts.iter().any(|layout| {
+        layout
+            .clause
+            .as_deref()
+            .is_some_and(|clause| !cable_types(clause).is_empty())
+    });
+    if !split_by_cable {
+        for record in records.values_mut() {
+            record.cable = None;
+        }
+        return;
+    }
+    for record in records.values_mut() {
+        if route_clause(record) != Some(("ELE", "1.6")) {
+            continue;
+        }
+        let placed = slots
+            .values()
+            .filter(|slot| {
+                !is_signed_layout(&slot.layout) && slot.codes.contains(&record.canonical_rfi)
+            })
+            .filter_map(|slot| slot.layout.clause.as_deref())
+            .filter(|clause| clause.starts_with("1.6 "))
+            .flat_map(cable_types)
+            .collect::<BTreeSet<_>>();
+        if placed.len() == 1 {
+            record.cable = placed.into_iter().next();
+        }
+    }
+}
+
 fn deletion_evidence(
     slots: &SlotMap,
     records: &BTreeMap<String, SourceRecord>,
@@ -302,7 +340,7 @@ pub(super) fn classify_workbooks_full(
     target_has_signature: bool,
     exceptions: &BTreeSet<String>,
 ) -> Result<Value, BackendError> {
-    let records = scan_source_records(source_discovery, source_workbook, exceptions)?;
+    let mut records = scan_source_records(source_discovery, source_workbook, exceptions)?;
     let logged_numbers = scan_logged_rfi_numbers(source_discovery, source_workbook);
     let mut merge_budget = MergeQueryBudget {
         remaining: MAX_FOLLOW_UP_MERGE_COMPARISONS,
@@ -316,6 +354,7 @@ pub(super) fn classify_workbooks_full(
     let mut slots = build_slots(&layouts, target_workbook, &mut merge_budget)?;
     hold_exception_codes(&mut slots, exceptions);
     repair_mistyped_slots(&mut slots, &records, &logged_numbers);
+    resolve_ele_cables(&mut records, &layouts, &slots);
     let (deleted_count, mass_deletion) = deletion_evidence(&slots, &records, &logged_numbers);
     let mut manual_rows = Vec::new();
     for slot in slots.values_mut() {

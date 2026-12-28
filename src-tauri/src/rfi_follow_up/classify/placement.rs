@@ -83,7 +83,7 @@ pub(super) fn place_record(
     });
     let Some(layout) = matching_layout else {
         // FINAL routes are reconciled separately against Signed By rows.
-        if signed_route_clause(record).is_some() {
+        if target_sheet != "ELE" && signed_route_clause(record).is_some() {
             return Ok(());
         }
         *unmapped_count += 1;
@@ -158,7 +158,8 @@ pub(super) fn place_record(
             (sheet_name == "Road")
                 .then(|| road_context_coverage(target_workbook, &candidates, record))
                 .flatten()
-        });
+        })
+        .or_else(|| ele_block_coverage(target_sheet_data, &candidates, record));
     // Signed By rows repeat RFIs as Worley summaries, not lifecycle placements.
     if scope_candidates.is_empty() {
         return Ok(());
@@ -177,7 +178,7 @@ pub(super) fn place_record(
             && (distinct_civ_area_rows(target_workbook, &candidates, record)
                 || distinct_civ_zone_area_rows(target_workbook, &candidates, record)
                 || civ_tag_coverage == Some(true)))
-            || (sheet_name == "MEC" && mec_context_coverage.is_some())
+            || (matches!(sheet_name, "MEC" | "ELE") && mec_context_coverage.is_some())
             // A Road tag without a part intentionally fans out to every part row.
             || sheet_name == "Road");
     if (candidate_count == 0 || candidate_count > 1 && !exact_multi_area)

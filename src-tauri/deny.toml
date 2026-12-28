@@ -7,6 +7,9 @@ version = 2
 yanked = "deny"
 # Transitive Tauri/Linux-only crates are reported but not blocking.
 unmaintained = "workspace"
+# zbus reaches only Linux builds, through tauri-plugin-opener; DocFlow ships Windows and macOS.
+# Remove when tauri-plugin-opener accepts zbus >= 6.9.
+ignore = [{ id = "RUSTSEC-2026-0724", reason = "Linux-only D-Bus crate, absent from shipped targets" }]
 
 [bans]
 multiple-versions = "allow"

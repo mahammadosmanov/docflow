@@ -142,7 +142,7 @@ fn candidate_rows_detail(
         .take(5)
         .map(|(sheet_name, row, _, _)| {
             let target_columns: &[u32] = match sheet_name.as_str() {
-                "ELE" => &[1],
+                "ELE" | "Signed By Worley ELE" => &[1],
                 _ if ignore_inspection_location => &[3, 4],
                 _ => &[1, 2, 3, 4],
             };
@@ -180,6 +180,7 @@ fn matched_context_detail(
     let matcher_sheet = match target_sheet {
         "Signed By Worley CIV" => "CIV",
         "Signed By Worley MEC" => "MEC",
+        "Signed By Worley ELE" => "ELE",
         sheet => sheet,
     };
     let mut matched_contexts = BTreeMap::<String, BTreeSet<u32>>::new();
